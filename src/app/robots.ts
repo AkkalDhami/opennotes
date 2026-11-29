@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/constants/app.constants"
+import { absoluteUrl } from "@/lib/seo"
 import { MetadataRoute } from "next"
 
 export default function robots(): MetadataRoute.Robots {
@@ -18,6 +18,6 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
 
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: absoluteUrl("/sitemap.xml"),
   }
 }
