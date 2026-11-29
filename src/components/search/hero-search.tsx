@@ -11,12 +11,17 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
+  InputGroupText,
 } from "@/components/ui/input-group"
 import {
   SearchSuggestions,
   useSearchAutocomplete,
 } from "@/components/search/search-suggestions"
 import { Route } from "next"
+import { BorderBeam } from "@/components/ui/border-beam"
+import { useSearchBox } from "@/components/search/search-box"
+import type { NoteSuggestion } from "@/lib/search/search-types"
+import { Kbd } from "../ui/kbd"
 
 interface HeroSearchProps {
   className?: string
@@ -31,6 +36,7 @@ export function HeroSearch({
 }: HeroSearchProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { openSearch } = useSearchBox()
 
   const [query, setQuery] = React.useState(searchParams.get("q") ?? "")
 
@@ -67,13 +73,30 @@ export function HeroSearch({
 
   /** Picking a suggestion or pressing Enter shouldn't wait out the debounce. */
   const submitNow = React.useCallback(
-    (value: string) => {
+    (value: string, suggestion?: NoteSuggestion) => {
       search.clear()
       setQuery(value)
+
+      if (suggestion?.kind === "title" && suggestion.slug) {
+        router.push(`/notes/${encodeURIComponent(suggestion.slug)}` as Route, {
+          scroll: false,
+        })
+        return
+      }
+
       pushQuery(value)
     },
-    [search, pushQuery]
+    [search, pushQuery, router]
   )
+
+  const openDialog = React.useCallback(() => {
+    search.clear()
+    openSearch({
+      action,
+      params: searchParams.toString(),
+      initialQuery: query,
+    })
+  }, [action, openSearch, query, search, searchParams])
 
   const autocomplete = useSearchAutocomplete({
     value: query,
@@ -95,11 +118,15 @@ export function HeroSearch({
 
       <InputGroup
         className={cn(
-          "h-14 rounded-full border bg-transparent px-2",
-          "focus-within:border-primary/50",
-          "focus-within:ring-4 focus-within:ring-primary/10"
+          "relative h-14 rounded-lg border bg-transparent px-2 dark:bg-transparent",
+          "focus-within:border-primary/50 focus-within:ring-0 [[data-slot=input-group-control]:focus-visible]:ring-0"
         )}
       >
+        <BorderBeam
+          duration={4}
+          size={100}
+          className="-bottom-px from-transparent via-primary to-transparent"
+        />
         <InputGroupAddon className="mr-2 pl-3">
           <HugeiconsIcon
             icon={Search01Icon}
@@ -118,9 +145,26 @@ export function HeroSearch({
           value={query}
           onChange={handleChange}
           placeholder={placeholder}
-          className="h-full rounded-full text-base"
+          className="h-full rounded-full text-base focus-visible:ring-0"
           {...autocomplete.inputProps}
         />
+        <InputGroupAddon align="inline-end" className="mr-1 pr-1">
+          <InputGroupText
+            onClick={openDialog}
+            aria-label="Open search dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            title="Open search dialog (Ctrl/Cmd+K)"
+          >
+            <Kbd>Ctrl K</Kbd>
+            <HugeiconsIcon
+              icon={Search01Icon}
+              size={15}
+              strokeWidth={2}
+              className="sm:hidden"
+              aria-hidden="true"
+            />
+          </InputGroupText>
+        </InputGroupAddon>
       </InputGroup>
 
       {autocomplete.isOpen && (

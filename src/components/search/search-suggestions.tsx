@@ -24,7 +24,7 @@ interface UseSearchAutocompleteOptions {
   /** The current input value. */
   value: string
   /** Called when a suggestion is picked or Enter is pressed. */
-  onSubmit: (value: string) => void
+  onSubmit: (value: string, suggestion?: NoteSuggestion) => void
   enabled?: boolean
 }
 
@@ -68,14 +68,12 @@ export function useSearchAutocomplete({
 
   const select = useCallback(
     (suggestion: NoteSuggestion) => {
-      // Submit what the user actually saw, not the underlying slug. These are
-      // equivalent as far as matching goes — the normalizer turns
-      // "computer-science" into "computer science" either way — so the
-      // readable form wins for the input box and the shareable URL.
+      // Subject/topic suggestions submit the readable label. Title suggestions
+      // also carry a slug so callers can open the public note directly.
       const text = formatSuggestion(suggestion)
       setDismissedQuery(text)
       setActive({ query: text, index: -1 })
-      onSubmit(text)
+      onSubmit(text, suggestion)
     },
     [onSubmit]
   )
@@ -208,7 +206,7 @@ export function SearchSuggestions({
     >
       {suggestions.map((suggestion, index) => (
         <li
-          key={`${suggestion.kind}:${suggestion.label}`}
+          key={`${suggestion.kind}:${suggestion.slug ?? suggestion.label}`}
           {...getOptionProps(index)}
           className={cn(
             "flex cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm",
