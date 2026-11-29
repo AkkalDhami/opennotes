@@ -81,6 +81,8 @@ jobs:
       JWT_ACCESS_SECRET: ci-jwt-access-secret
       JWT_REFRESH_SECRET: ci-jwt-refresh-secret
       NEXT_TELEMETRY_DISABLED: 1
+      INNGEST_EVENT_KEY: ci-ingest-event-key
+      INNGEST_DEV: 1
 
     steps:
       - name: Check out repository
