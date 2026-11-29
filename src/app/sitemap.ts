@@ -2,7 +2,7 @@ import { MetadataRoute } from "next"
 import { db, notes, users } from "@/db"
 import { eq } from "drizzle-orm"
 
-import { SITE_URL } from "@/constants/app.constants"
+import { absoluteUrl } from "@/lib/seo"
 
 export const dynamic = "force-dynamic"
 
@@ -31,24 +31,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages: MetadataRoute.Sitemap = [
     {
-      url: SITE_URL,
+      url: absoluteUrl("/"),
       changeFrequency: "daily",
       priority: 1,
     },
     {
-      url: `${SITE_URL}/notes`,
+      url: absoluteUrl("/notes"),
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
-      url: `${SITE_URL}/contributors`,
+      url: absoluteUrl("/contributors"),
       changeFrequency: "weekly",
       priority: 0.7,
     },
   ]
 
   const notePages: MetadataRoute.Sitemap = publicNotes.map((note) => ({
-    url: `${SITE_URL}/notes/${note.slug}`,
+    url: absoluteUrl(`/notes/${note.slug}`),
     lastModified: note.updatedAt,
     changeFrequency: "weekly",
     priority: 0.8,
@@ -56,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const contributorPages: MetadataRoute.Sitemap = contributors.map(
     (contributor) => ({
-      url: `${SITE_URL}/contributors/${contributor.username}`,
+      url: absoluteUrl(`/contributors/${contributor.username}`),
       lastModified: contributor.updatedAt,
       changeFrequency: "weekly",
       priority: 0.6,
