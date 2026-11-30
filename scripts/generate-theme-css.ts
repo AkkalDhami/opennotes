@@ -29,13 +29,18 @@ const header = `/**
 
 const parts: string[] = [header]
 
+console.log("\nGenerating theme CSS...")
+console.log(`Total ${THEME_SEEDS.length} themes`)
 for (const seed of THEME_SEEDS) {
   const def = THEMES[seed.id]
   parts.push(block(`:root[data-theme="${seed.id}"]`, def.light))
   parts.push(block(`.dark[data-theme="${seed.id}"]`, def.dark))
+  console.log(` - ${seed.id} theme`)
 }
 
 const css = parts.join("\n\n") + "\n"
-const outPath = resolve(import.meta.dirname, "../src/app/styles/themes.css")
+const OUTPUT_PATH = "../src/app/styles/themes.css"
+const outPath = resolve(import.meta.dirname, OUTPUT_PATH)
 writeFileSync(outPath, css, "utf8")
-console.log(`Wrote ${outPath} (${THEME_SEEDS.length} themes x 2 modes)`)
+
+console.log(`Wrote ${OUTPUT_PATH} (${THEME_SEEDS.length} themes x 2 modes)`)
