@@ -18,6 +18,7 @@ const PUBLIC_ROUTES = [
   "/community",
   "/notes",
   "/settings",
+  "/support",
   "/collections",
 ]
 
