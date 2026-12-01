@@ -8,9 +8,11 @@ export default function NotFound() {
       {" "}
       <ShaderFire />
       <div className="relative w-full max-w-lg text-center">
-        <h1 className="text-7xl font-bold tracking-tight sm:text-8xl">404</h1>
+        <h1 className="font-heading text-7xl font-bold tracking-wider sm:text-8xl">
+          404
+        </h1>
 
-        <h2 className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h2 className="mt-6 text-3xl font-medium tracking-tight sm:text-4xl">
           Page <Highlight animate={false}>not found</Highlight>
         </h2>
 

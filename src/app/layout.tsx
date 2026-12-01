@@ -6,6 +6,7 @@ import { SessionProvider } from "@/components/providers/session-provider"
 import { Toaster } from "react-hot-toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { DialogProvider } from "@/components/providers/dialog-provider"
+import { GlobalShortcutsProvider } from "@/components/providers/global-shortcuts"
 import { Analytics } from "@vercel/analytics/next"
 import type { Metadata } from "next"
 import { APP_NAME, SITE_URL } from "@/constants/app.constants"
@@ -113,12 +114,14 @@ export default function RootLayout({
           attribute="class"
         >
           <AppearanceProvider>
-            <Analytics />
-            <DialogProvider />
-            <Toaster />
-            <SessionProvider>
-              <TooltipProvider>{children}</TooltipProvider>
-            </SessionProvider>
+            <GlobalShortcutsProvider>
+              <Analytics />
+              <DialogProvider />
+              <Toaster />
+              <SessionProvider>
+                <TooltipProvider>{children}</TooltipProvider>
+              </SessionProvider>
+            </GlobalShortcutsProvider>
           </AppearanceProvider>
         </ThemeProvider>
       </body>

@@ -34,6 +34,9 @@ export const DEFAULT_KEYWORDS = [
   "SEE notes",
   "+2 notes",
   "Bachelor notes",
+  "Master notes",
+  "CSIT Notes",
+  "BCA Notes",
 ]
 
 export const DEFAULT_OG_IMAGE = "/og-image.png"
