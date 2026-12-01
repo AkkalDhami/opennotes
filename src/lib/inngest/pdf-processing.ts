@@ -2,7 +2,7 @@ import { inngest } from "./client"
 import { db, notes } from "@/db"
 import { eq } from "drizzle-orm"
 import { downloadFromStorage } from "@/services/imagekit.service"
-import { PDFDocument } from "pdf-lib"
+import { validateUploadedPdfFull } from "@/lib/pdf-validation"
 
 export const processPdf = inngest.createFunction(
   {
@@ -38,18 +38,32 @@ export const processPdf = inngest.createFunction(
       throw new Error("Invalid pdf buffer format")
     }
 
-    const pageCount = await step.run("parse", async () => {
-      const pdfDoc = await PDFDocument.load(pdfBuffer)
-      return pdfDoc.getPageCount()
-    })
+    // Full PDF validation with pdf-lib (accurate page count, encryption check)
+    const validation = await step.run("validate-full", async () =>
+      validateUploadedPdfFull(pdfBuffer)
+    )
+
+    if (!validation.success) {
+      // Mark note as failed
+      await step.run("update-db-failed", async () =>
+        db
+          .update(notes)
+          .set({ processingStatus: "FAILED" })
+          .where(eq(notes.id, noteId))
+      )
+      throw new Error(`PDF validation failed: ${validation.error.message}`)
+    }
 
     await step.run("update-db", async () =>
       db
         .update(notes)
-        .set({ pageCount, processingStatus: "READY" })
+        .set({
+          pageCount: validation.data.pageCount,
+          processingStatus: "READY",
+        })
         .where(eq(notes.id, noteId))
     )
 
-    return { success: true, pageCount }
+    return { success: true, pageCount: validation.data.pageCount }
   }
 )
