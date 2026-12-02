@@ -5,6 +5,7 @@ import {
   THEMES,
   TOKEN_CSS_VAR_MAP,
   ThemeTokens,
+  buildVariant,
 } from "@/lib/appearance/themes"
 
 function block(selector: string, tokens: ThemeTokens): string {
@@ -13,8 +14,6 @@ function block(selector: string, tokens: ThemeTokens): string {
     .join("\n")
   return `${selector} {\n${lines}\n}`
 }
-
-// ff581a
 
 const header = `/**
  * GENERATED FILE — do not edit by hand.
@@ -35,7 +34,15 @@ for (const seed of THEME_SEEDS) {
   const def = THEMES[seed.id]
   parts.push(block(`:root[data-theme="${seed.id}"]`, def.light))
   parts.push(block(`.dark[data-theme="${seed.id}"]`, def.dark))
-  console.log(` - ${seed.id} theme`)
+  // Pure black variant for dark mode
+  const pureBlackDark = buildVariant(seed, "dark", "pure-black")
+  parts.push(
+    block(
+      `.dark[data-theme="${seed.id}"][data-dark-variant="pure-black"]`,
+      pureBlackDark
+    )
+  )
+  console.log(` - ${seed.id} theme (normal + pure-black)`)
 }
 
 const css = parts.join("\n\n") + "\n"
@@ -43,4 +50,6 @@ const OUTPUT_PATH = "../src/app/styles/themes.css"
 const outPath = resolve(import.meta.dirname, OUTPUT_PATH)
 writeFileSync(outPath, css, "utf8")
 
-console.log(`Wrote ${OUTPUT_PATH} (${THEME_SEEDS.length} themes x 2 modes)`)
+console.log(
+  `Wrote ${OUTPUT_PATH} (${THEME_SEEDS.length} themes x 2 modes + pure-black variant)`
+)
