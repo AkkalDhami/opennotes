@@ -16,13 +16,19 @@ import { UserAvatar } from "@/components/admin/users/user-avatar"
 import { useState } from "react"
 import { toast } from "react-hot-toast"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { DashboardSquare03Icon, LogoutIcon } from "@hugeicons/core-free-icons"
+import {
+  DashboardSquare03Icon,
+  LogoutIcon,
+  UserIcon,
+} from "@hugeicons/core-free-icons"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { LogoutAlertDialog } from "@/components/settings/sessions/logout-alert-dialog"
 import { THEME_PREVIEWS, ThemeName } from "@/lib/appearance/themes"
 import { useAppearanceStore } from "@/hooks/use-appearance-store"
 import { cn } from "@/lib/utils"
+import { FontSelector } from "@/components/settings/font-selector"
+import { DarkModeVariantSelector } from "@/components/settings/theme-selector"
 
 export function UserMenu({
   user,
@@ -47,6 +53,12 @@ export function UserMenu({
       <DropdownMenuContent className={"w-64"}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuItem
+            render={<Link href={`/contributors/${user.username}`} />}
+          >
+            <HugeiconsIcon icon={UserIcon} strokeWidth={2} />
+            View Public Profile
+          </DropdownMenuItem>
           <DropdownMenuItem render={<Link href={"/profile"} />}>
             <HugeiconsIcon icon={DashboardSquare03Icon} strokeWidth={2} />
             Dashboard
@@ -59,8 +71,8 @@ export function UserMenu({
           )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="mt-2">Color theme</DropdownMenuLabel>
+        <DropdownMenuGroup className={"mb-3"}>
+          <DropdownMenuLabel className="mt-0">Color theme</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={theme}
             onValueChange={(value) => setTheme(value as ThemeName)}
@@ -86,8 +98,39 @@ export function UserMenu({
             })}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
+
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
+
+        <DropdownMenuGroup className={"mb-3"}>
+          <DropdownMenuLabel className="mt-0">
+            Dark mode variant
+          </DropdownMenuLabel>
+          <DarkModeVariantSelector className="px-2" />
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuGroup className={"relative"}>
+          <DropdownMenuLabel className="mt-0">Heading Font</DropdownMenuLabel>
+          <FontSelector
+            category="heading"
+            variant="default"
+            selectorClassName="sm:w-[94%] h-9 mb-1 mx-2"
+          />
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+
+        <DropdownMenuGroup className={"relative"}>
+          <DropdownMenuLabel className="mt-0">Body Font</DropdownMenuLabel>
+          <FontSelector
+            category="body"
+            variant="default"
+            selectorClassName="sm:w-[94%] h-9 mb-1 mx-2"
+          />
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup className={"mb-3"}>
           <DropdownMenuItem
             onClick={() => setLogoutOpen(true)}
             variant="destructive"

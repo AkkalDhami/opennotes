@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 import type { NavigationItem } from "./nav-main"
 import { Route } from "next"
 import { isActiveLink } from "@/utils/check-active-link"
+import { FontSelector } from "@/components/settings/font-selector"
+import { ThemeSelector } from "@/components/settings/theme-selector"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons"
 import {
@@ -21,7 +23,13 @@ import {
 
 const VISIBLE_ITEM_COUNT = 4
 
-export function MobileNav({ items }: { items: NavigationItem[] }) {
+export function MobileNav({
+  items,
+  storageSlot,
+}: {
+  items: NavigationItem[]
+  storageSlot: ReactNode
+}) {
   const pathname = usePathname()
   const [moreOpen, setMoreOpen] = useState(false)
   const visibleItems = items.slice(0, VISIBLE_ITEM_COUNT)
@@ -105,42 +113,75 @@ export function MobileNav({ items }: { items: NavigationItem[] }) {
                 </DrawerDescription>
               </DrawerHeader>
 
-              <nav
-                aria-label="More navigation links"
-                className="grid gap-1 overflow-y-auto p-4 pt-2"
-              >
-                {moreItems.map(({ title, url, icon: Icon }) => {
-                  const isActive = isActiveLink(pathname, url)
+              <div className="no-scrollbar min-h-0 flex-1 scroll-fade-y overflow-y-auto">
+                <nav
+                  aria-label="More navigation links"
+                  className="grid gap-1 p-4 pt-2"
+                >
+                  {moreItems.map(({ title, url, icon: Icon }) => {
+                    const isActive = isActiveLink(pathname, url)
 
-                  return (
-                    <Link
-                      key={url}
-                      href={url as Route}
-                      aria-current={isActive ? "page" : undefined}
-                      onClick={() => setMoreOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
-                        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground hover:bg-muted"
-                      )}
-                    >
-                      {Icon && (
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                          <HugeiconsIcon
-                            icon={Icon}
-                            size={17}
-                            color="currentColor"
-                            strokeWidth={2}
-                          />
-                        </span>
-                      )}
-                      <span className="font-medium">{title}</span>
-                    </Link>
-                  )
-                })}
-              </nav>
+                    return (
+                      <Link
+                        key={url}
+                        href={url as Route}
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => setMoreOpen(false)}
+                        className={cn(
+                          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          isActive
+                            ? "bg-primary/10 text-primary"
+                            : "text-foreground hover:bg-muted"
+                        )}
+                      >
+                        {Icon && (
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                            <HugeiconsIcon
+                              icon={Icon}
+                              size={17}
+                              color="currentColor"
+                              strokeWidth={2}
+                            />
+                          </span>
+                        )}
+                        <span className="font-medium">{title}</span>
+                      </Link>
+                    )
+                  })}
+                </nav>
+
+                <section
+                  aria-labelledby="mobile-appearance-title"
+                  className="border-t p-4"
+                >
+                  <h3
+                    id="mobile-appearance-title"
+                    className="text-sm font-medium"
+                  >
+                    Appearance
+                  </h3>
+
+                  <ThemeSelector variant="swatches" className="mt-3" />
+
+                  <div className="mt-4 grid gap-3">
+                    <div className="grid gap-1.5">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Heading font
+                      </span>
+                      <FontSelector category="heading" variant="select" />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Body font
+                      </span>
+                      <FontSelector category="body" variant="select" />
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <div className="shrink-0 border-t p-4">{storageSlot}</div>
             </DrawerContent>
           </Drawer>
         )}

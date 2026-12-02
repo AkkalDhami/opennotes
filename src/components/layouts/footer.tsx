@@ -4,6 +4,8 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Route } from "next"
 import Link from "next/link"
 import { Signature } from "@/components/ui/signature"
+import { cn } from "@/lib/utils"
+import { Logo } from "@/components/shared/logo"
 
 const footerGroups = [
   {
@@ -27,18 +29,64 @@ const footerGroups = [
 ]
 
 const linkClass =
-  "text-sm text-muted-foreground transition-colors hover:text-foreground"
+  "text-sm text-muted-foreground transition-colors hover:text-primary"
 
-export function Footer() {
+export function Footer({
+  minimal = false,
+  className,
+}: {
+  minimal?: boolean
+  className?: string
+}) {
+  if (minimal) {
+    return (
+      <footer className={cn("mt-6 border-t text-muted-foreground", className)}>
+        <div className="flex flex-col items-center justify-between gap-3 pt-6 pb-6 sm:flex-row">
+          <Logo className="text-foreground" />
+          <p>
+            &copy; {new Date().getFullYear()} {APP_NAME}. All rights reserved.
+          </p>
+
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
+          >
+            <Link href="/terms" className={linkClass}>
+              Terms
+            </Link>
+            <Link href="/privacy" className={linkClass}>
+              Privacy
+            </Link>
+            <Link href="/support" className={linkClass}>
+              Support
+            </Link>
+            <Link
+              href={GITHUB_REPO}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-muted-foreground hover:text-primary"
+            >
+              Open source on GitHub
+            </Link>
+          </nav>
+        </div>
+      </footer>
+    )
+  }
+
   return (
-    <footer className="relative mt-6 mb-12 text-muted-foreground">
-      <div className="mx-auto max-w-6xl border-t px-4 pt-14 pb-6 sm:px-0">
+    <footer className="relative mt-4 overflow-hidden px-4 text-muted-foreground lg:px-8">
+      <div className="mx-auto max-w-6xl border-t pt-8 pb-6">
         <div className="grid gap-10 md:grid-cols-[1.5fr_2fr]">
           <div className="space-y-3">
-            <p className="text-lg font-semibold tracking-tight text-foreground">
+            {/* <Link
+              href="/"
+              className="font-heading text-lg font-medium tracking-wide text-foreground"
+            >
               {APP_NAME}
-            </p>
-            <p className="max-w-xs text-sm leading-relaxed">
+            </Link> */}
+            <Logo className="text-foreground" />
+            <p className="max-w-xs text-sm">
               Free study notes shared by students and teachers. Find notes by
               level, course, and subject, or share your own.
             </p>
@@ -49,11 +97,11 @@ export function Footer() {
             className="grid grid-cols-2 gap-8 sm:grid-cols-3"
           >
             {footerGroups.map((group) => (
-              <div key={group.title} className="space-y-3">
+              <div key={group.title} className="space-y-2">
                 <p className="text-xs font-medium tracking-wider text-foreground/70 uppercase">
                   {group.title}
                 </p>
-                <ul className="space-y-2">
+                <ul className="space-y-1.5">
                   {group.links.map((link) => (
                     <li key={link.href}>
                       <Link href={link.href as Route} className={linkClass}>
@@ -67,7 +115,7 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t pt-6 text-sm sm:flex-row">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 text-sm sm:flex-row">
           <p>
             &copy; {new Date().getFullYear()} {APP_NAME}. All rights reserved.
           </p>
@@ -106,7 +154,7 @@ export function Footer() {
 
         <div
           aria-hidden
-          className="mt-8 flex items-center justify-center mask-b-from-40%"
+          className="mt-8 hidden items-center justify-center mask-b-from-40%"
         >
           <Signature
             text="Akkal Dhami."
@@ -114,6 +162,10 @@ export function Footer() {
             color="var(--color-primary)"
           />
         </div>
+
+        <p className="m-0 mb-[-0.2em] bg-linear-to-b from-foreground/15 to-transparent to-95% bg-clip-text pt-6 text-center font-heading text-[clamp(4rem,14vw,14rem)] leading-none whitespace-nowrap text-transparent select-none">
+          {APP_NAME}
+        </p>
       </div>
     </footer>
   )
