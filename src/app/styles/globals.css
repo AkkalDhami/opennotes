@@ -25,12 +25,10 @@
     1 100%
   );
 
-  --font-sans: var(--font-sans);
-  --font-manrope: var(--font-manrope);
-  --font-inter: var(--font-inter);
-  --font-geist: var(--font-geist);
-  --font-serif: var(--font-instrument-serif);
-  --font-mono: var(--font-mono);
+  --font-sans: var(--app-font-body);
+  --font-heading: var(--app-font-heading);
+  --font-serif: var(--app-font-heading);
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -83,12 +81,17 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+:root {
+  --app-font-body: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --app-font-heading: var(--font-geist-serif), ui-serif, Georgia, serif;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background font-manrope text-foreground;
+    @apply bg-background font-sans text-foreground;
   }
   ::view-transition-group(root) {
     animation-timing-function: var(--expo-out);
@@ -130,6 +133,29 @@
     @apply font-sans;
   }
 }
+
+/* * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+} */
+
+/* ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 0px;
+
+  &:hover {
+    background-color: var(--color-foreground);
+  }
+} */
 
 @media (prefers-reduced-motion: reduce) {
   *,
