@@ -5,9 +5,15 @@ import { Section } from "@/components/ui/section"
 import { getContributorsRanking } from "@/lib/contributors/contributors-ranking"
 
 async function ContributorsData() {
-  const topContributors = await getContributorsRanking(5)
+  const topContributors = await getContributorsRanking(6)
 
-  return <ContributorsSectionContent contributors={topContributors} home />
+  return (
+    <ContributorsSectionContent
+      contributors={topContributors}
+      home
+      showOpenSpot={false}
+    />
+  )
 }
 
 export function ContributorsSection() {
