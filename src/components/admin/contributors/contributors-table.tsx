@@ -4,6 +4,7 @@ import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { Route } from "next"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion, useReducedMotion } from "motion/react"
 
 import type { ContributorListItem } from "@/lib/admin/queries"
@@ -19,23 +20,27 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatCompactNumber } from "@/utils/format"
+import { cn } from "@/lib/utils"
 
 const MotionTableRow = motion.create(TableRow)
 
 export function ContributorsTable({
   contributors,
   startRank = 1,
+  currentUser,
 }: {
   contributors: ContributorListItem[]
   startRank?: number
+  currentUser?: Pick<ContributorListItem, "username"> | null
 }) {
   const shouldReduceMotion = useReducedMotion()
+  const router = useRouter()
 
   return (
     <Table className="min-w-240 scroll-fade-x scrollbar-thin">
       <TableCaption className="sr-only">
-        Contributors ranked by published notes, with rank, contribution points,
-        notes, downloads, bookmarks, views, top subject, and join date.
+        Contributors ranked by contribution points, with rank, points, notes,
+        downloads, bookmarks, views, top subject, and join date.
       </TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
@@ -72,11 +77,24 @@ export function ContributorsTable({
         {contributors.map((contributor, index) => {
           const href = `/contributors/${contributor.username}` as Route
           const rank = startRank + index
+          const isCurrentUser = currentUser?.username === contributor.username
 
           return (
             <MotionTableRow
               key={contributor.id}
-              className="group hover:bg-transparent"
+              className={cn(
+                "group/contributor cursor-pointer hover:bg-transparent",
+                isCurrentUser && "bg-primary/10 hover:bg-primary/10"
+              )}
+              onClick={(event) => {
+                if (event.defaultPrevented || event.button !== 0) return
+
+                const target = event.target
+                if (!(target instanceof Element) || target.closest("a")) return
+                if (window.getSelection()?.toString().trim()) return
+
+                router.push(href)
+              }}
               initial={shouldReduceMotion ? false : { opacity: 0 }}
               whileInView={shouldReduceMotion ? undefined : { opacity: 1 }}
               viewport={{ once: true, amount: 0.4, margin: "-40px" }}
@@ -86,7 +104,7 @@ export function ContributorsTable({
                 delay: shouldReduceMotion ? 0 : Math.min(index, 5) * 0.05,
               }}
             >
-              <TableCell className="w-16 text-center font-medium tabular-nums">
+              <TableCell className="w-16 text-center font-heading font-medium tabular-nums">
                 #{rank}
               </TableCell>
 
@@ -101,8 +119,13 @@ export function ContributorsTable({
                     size="sm"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline">
+                    <span className="block truncate font-medium text-foreground underline-offset-2 group-hover/contributor:text-primary group-hover/contributor:underline">
                       {contributor.displayName}
+                      {isCurrentUser && (
+                        <span className="ml-1.5 inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                          You
+                        </span>
+                      )}
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       @{contributor.username}
@@ -139,19 +162,13 @@ export function ContributorsTable({
                 {formatDate(contributor.joinedAt, { dateStyle: "medium" })}
               </TableCell>
 
-              <TableCell className="text-right">
-                <Link
-                  href={href}
-                  aria-label={`View ${contributor.displayName}'s profile`}
-                  className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
-                >
-                  <HugeiconsIcon
-                    icon={ArrowUpRight01Icon}
-                    size={16}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </Link>
+              <TableCell className="text-right text-muted-foreground group-hover/contributor:text-primary">
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  size={16}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </TableCell>
             </MotionTableRow>
           )

@@ -71,7 +71,7 @@ export async function ModerationSection() {
   return (
     <section className="space-y-4">
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+        <h2 className="text-lg font-medium tracking-tight text-foreground">
           Moderation
         </h2>
         <p className="text-sm text-muted-foreground">
