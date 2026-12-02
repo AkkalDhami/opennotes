@@ -11,12 +11,14 @@ interface ContributorsSectionContentProps {
   contributors: ContributorRanking[]
   admin?: boolean
   home?: boolean
+  showOpenSpot?: boolean
 }
 
 export function ContributorsSectionContent({
   contributors,
   admin = false,
   home = false,
+  showOpenSpot = false,
 }: ContributorsSectionContentProps) {
   const shouldReduceMotion = useReducedMotion()
 
@@ -49,7 +51,7 @@ export function ContributorsSectionContent({
       >
         <motion.div variants={item} className="space-y-1.5">
           <h2
-            id="contributors-heading"
+            id="top-contributors-heading"
             className="font-medium text-card-foreground"
           >
             No contributors yet.
@@ -69,6 +71,12 @@ export function ContributorsSectionContent({
   }
 
   return (
-    <TopContributors contributors={contributors} home={home} admin={admin} />
+    <TopContributors
+      contributors={contributors}
+      home={home}
+      admin={admin}
+      showOpenSpot={showOpenSpot}
+      reveal={home}
+    />
   )
 }
