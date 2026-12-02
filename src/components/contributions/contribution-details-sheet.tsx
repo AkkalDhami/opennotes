@@ -29,6 +29,8 @@ import {
   getGradeName,
   getSubjectName,
 } from "@/utils/get-edu-name"
+import { formatCompactNumber, formatFileSize } from "@/utils/format"
+import { NoteBookmarkButton } from "../shared/note-bookmark-button"
 
 interface ContributionDetailsSheetProps {
   contribution: ContributionListItem
@@ -67,8 +69,8 @@ export function ContributionDetailsSheet({
 }: ContributionDetailsSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="max-w-250 overflow-y-auto p-4">
-        <SheetHeader className="p-0">
+      <SheetContent className="max-w-250 scroll-fade-y scrollbar-none overflow-y-auto p-4">
+        <SheetHeader className="px-0 pt-8 pb-0">
           <SheetTitle className={"text-lg font-medium"}>
             {contribution.title}
           </SheetTitle>
@@ -78,6 +80,12 @@ export function ContributionDetailsSheet({
         </SheetHeader>
 
         <div className="flex items-center justify-between">
+          {contribution.status === "PUBLISHED" && (
+            <NoteBookmarkButton
+              noteId={contribution.id}
+              initialBookmarked={contribution.bookmarked ?? false}
+            />
+          )}
           <StatusBadge status={contribution.status} />
           {contribution.status === "REJECTED" && contribution.rejectionReason
             ? null
@@ -98,6 +106,15 @@ export function ContributionDetailsSheet({
         <Separator className="mt-2 mb-1" />
 
         <div className="space-y-2 divide-y">
+          <DetailRow
+            label="File Size"
+            value={formatFileSize(contribution.fileSizeBytes ?? 0)}
+          />
+          <DetailRow
+            label="Page Count"
+            value={`${formatCompactNumber(contribution.pageCount ?? 0)}${contribution.pageCount === 1 ? " page" : " pages"}`}
+          />
+
           <DetailRow
             label="Subject"
             value={getSubjectName(contribution.subject)}
@@ -172,7 +189,7 @@ export function ContributionDetailsSheet({
             <Button
               nativeButton={false}
               render={
-                <Link href={`/notes/${contribution.slug}`}>
+                <Link href={`/notes/${contribution.slug}`} target="_blank">
                   <HugeiconsIcon
                     icon={Link04Icon}
                     size={16}

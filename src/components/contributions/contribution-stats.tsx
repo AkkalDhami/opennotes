@@ -6,15 +6,13 @@ import {
   Download01Icon,
   ViewIcon,
   Bookmark01Icon,
-  Analytics01Icon,
   ArrowUpRight01Icon,
-  StarIcon,
 } from "@hugeicons/core-free-icons"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { CONTRIBUTOR_SCORE } from "@/constants/badge.constants"
+import { formatCompactNumber } from "@/utils/format"
+import { SubHeading } from "@/components/ui/sub-heading"
 
-type Tone = "green" | "blue" | "purple" | "orange"
 type MetricKey = "publishedNotes" | "downloads" | "views" | "bookmarks"
 
 /** Only the values are passed in. Labels, icons, hints and weights are fixed below. */
@@ -27,13 +25,6 @@ export interface ContributionStatsData {
   totalScore?: number
 }
 
-const TONES: Record<Tone, { bg: string; fg: string }> = {
-  green: { bg: "bg-emerald-500/10", fg: "text-emerald-600" },
-  blue: { bg: "bg-blue-500/10", fg: "text-blue-600" },
-  purple: { bg: "bg-violet-500/10", fg: "text-violet-600" },
-  orange: { bg: "bg-orange-500/10", fg: "text-orange-500" },
-}
-
 // Static config: label, hint, icon, colors, weight
 const METRICS: {
   key: MetricKey
@@ -41,8 +32,6 @@ const METRICS: {
   hint: string
   weight: number
   icon: IconSvgElement
-  tone: Tone
-  breakdownTone: Tone
 }[] = [
   {
     key: "publishedNotes",
@@ -50,8 +39,6 @@ const METRICS: {
     hint: "Total notes you've shared",
     weight: CONTRIBUTOR_SCORE.PUBLISHED_NOTE,
     icon: File01Icon,
-    tone: "green",
-    breakdownTone: "green",
   },
   {
     key: "downloads",
@@ -59,8 +46,6 @@ const METRICS: {
     hint: "Total downloads on your notes",
     weight: CONTRIBUTOR_SCORE.DOWNLOAD,
     icon: Download01Icon,
-    tone: "green",
-    breakdownTone: "blue",
   },
   {
     key: "views",
@@ -68,8 +53,6 @@ const METRICS: {
     hint: "Total views on your notes",
     weight: CONTRIBUTOR_SCORE.VIEW,
     icon: ViewIcon,
-    tone: "blue",
-    breakdownTone: "purple",
   },
   {
     key: "bookmarks",
@@ -77,27 +60,21 @@ const METRICS: {
     hint: "Total bookmarks on your notes",
     weight: CONTRIBUTOR_SCORE.BOOKMARK,
     icon: Bookmark01Icon,
-    tone: "orange",
-    breakdownTone: "orange",
   },
 ]
 
 function IconBadge({
   icon,
-  tone,
   size = "md",
 }: {
   icon: IconSvgElement
-  tone: Tone
   size?: "sm" | "md"
 }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-lg",
-        TONES[tone].bg,
-        TONES[tone].fg,
-        size === "md" ? "size-10" : "size-7"
+        "flex shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
+        size === "md" ? "size-10" : "size-8"
       )}
     >
       <HugeiconsIcon
@@ -128,13 +105,13 @@ function StatCard({
 }) {
   return (
     <div className="flex flex-row items-center gap-3">
-      <IconBadge icon={metric.icon} tone={metric.tone} size="md" />
+      <IconBadge icon={metric.icon} size="md" />
       <div className="flex flex-col gap-0">
         <h5 className="text-xs font-medium text-muted-foreground">
           {metric.label}
         </h5>
-        <span className="text-base font-semibold tracking-tight">
-          {value.toLocaleString()}
+        <span className="text-base font-medium tracking-tight tabular-nums">
+          {formatCompactNumber(value)}
         </span>
       </div>
     </div>
@@ -148,54 +125,43 @@ export function ContributionStats({ data }: { data: ContributionStatsData }) {
 
   return (
     <div className="mx-auto w-full max-w-md space-y-5">
-      <Card className="gap-5 rounded-lg py-5 shadow-none">
-        <CardHeader className="flex flex-row items-center gap-2 px-5">
-          <HugeiconsIcon
-            icon={Analytics01Icon}
-            size={24}
-            strokeWidth={1.8}
-            className="text-primary"
-          />
-          <CardTitle className="text-base font-semibold">
-            Contribution Score Breakdown
-          </CardTitle>
-        </CardHeader>
+      <div className="space-y-3 rounded-lg border py-3">
+        <SubHeading as="h3" className="flex flex-row items-center gap-2 px-3">
+          Contribution Score Breakdown
+        </SubHeading>
 
-        <CardContent className="px-5">
+        <div className="border-t pt-3">
           <ul className="divide-y">
             {METRICS.map((m) => (
               <li
                 key={m.key}
-                className="flex items-center gap-3 py-3 first:pt-0"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-3 first:pt-0"
               >
-                <IconBadge icon={m.icon} tone={m.breakdownTone} size="sm" />
-                <span className="flex-1 text-sm">{m.label}</span>
-                <span className="w-16 text-center text-sm text-muted-foreground tabular-nums">
-                  {data[m.key]} × {m.weight}
-                </span>
-                <span className="w-10 text-right text-sm font-semibold tabular-nums">
-                  {(data[m.key] * m.weight).toLocaleString(undefined, {
-                    maximumFractionDigits: 1,
-                  })}
+                <IconBadge icon={m.icon} size="sm" />
+                <div className="min-w-0">
+                  <span className="block text-sm">{m.label}</span>
+                  <span className="block text-xs wrap-break-word text-muted-foreground tabular-nums">
+                    {formatCompactNumber(data[m.key])} × {m.weight}
+                  </span>
+                </div>
+                <span className="text-right text-sm font-semibold whitespace-nowrap tabular-nums">
+                  {formatCompactNumber(data[m.key] * m.weight)}
                 </span>
               </li>
             ))}
           </ul>
 
-          <div className="flex items-center justify-between border-t pt-4">
-            <span className="text-sm font-semibold">Total Score</span>
-            <span className="flex items-center gap-1.5 text-xl font-bold tabular-nums">
-              {total.toLocaleString()}
-              <HugeiconsIcon
-                icon={StarIcon}
-                size={20}
-                className="fill-amber-400 text-amber-400"
-              />
+          <div className="flex items-center justify-between border-t px-3 pt-3">
+            <span className="text-sm font-medium text-muted-foreground">
+              Total Score
+            </span>
+            <span className="font-mdium flex shrink-0 items-center gap-1.5 text-lg whitespace-nowrap tabular-nums">
+              {formatCompactNumber(total)}
             </span>
           </div>
-        </CardContent>
-      </Card>
-      <div className="grid grid-cols-2 gap-4 rounded-lg border bg-card p-4 sm:p-4">
+        </div>
+      </div>
+      <div className="gridd hidden grid-cols-2 gap-4 rounded-lg border p-3">
         {METRICS.map((m) => (
           <StatCard key={m.key} metric={m} value={data[m.key]} />
         ))}

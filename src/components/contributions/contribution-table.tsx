@@ -70,7 +70,7 @@ export function ContributionTable({ contributions }: ContributionTableProps) {
                     target={
                       contribution.status === "PUBLISHED" ? "_blank" : undefined
                     }
-                    className="truncate font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+                    className="line-clamp-1 truncate font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
                   >
                     {contribution.title}
                   </Link>

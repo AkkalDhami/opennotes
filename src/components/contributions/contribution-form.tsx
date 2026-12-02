@@ -6,6 +6,7 @@ import { useState } from "react"
 import { Controller, Resolver, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import toast from "react-hot-toast"
+import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,8 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { VoiceInput } from "@/components/ui/voice-input"
 
 import {
   Field,
@@ -29,7 +29,15 @@ import {
   PdfUpload,
   PdfUploadStatus,
 } from "@/components/contributions/pdf-upload"
-import { SearchSelect } from "@/components/shared/search-select"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@/components/ui/combobox"
 
 import {
   contributionFormSchema,
@@ -50,6 +58,91 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
 import { APP_NAME } from "@/constants/app.constants"
 import { Spinner } from "@/components/ui/spinner"
+import { usePdfProcessing } from "@/hooks/use-pdf-processing"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowUpRight03Icon } from "@hugeicons/core-free-icons"
+
+interface FormComboboxOption {
+  id: string
+  name: string
+}
+
+function FormCombobox({
+  id,
+  options,
+  value,
+  onChange,
+  disabled = false,
+  placeholder = "Select an option...",
+  searchPlaceholder = "Search...",
+  emptyMessage = "No option found.",
+  ariaInvalid,
+}: {
+  id?: string
+  options: FormComboboxOption[]
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+  placeholder?: string
+  searchPlaceholder?: string
+  emptyMessage?: string
+  ariaInvalid?: boolean
+}) {
+  const selectedItem = options.find((o) => o.id === value) ?? null
+
+  return (
+    <Combobox
+      items={options}
+      value={selectedItem}
+      onValueChange={(item: FormComboboxOption | null) =>
+        onChange(item ? item.id : "")
+      }
+      isItemEqualToValue={(
+        a: FormComboboxOption | null,
+        b: FormComboboxOption | null
+      ) => a?.id === b?.id}
+      itemToStringLabel={(item: FormComboboxOption) => item.name}
+      itemToStringValue={(item: FormComboboxOption) => item.id}
+      disabled={disabled}
+    >
+      <ComboboxTrigger
+        id={id}
+        disabled={disabled}
+        aria-invalid={ariaInvalid}
+        className="flex h-9 w-full items-center justify-between gap-1.5 rounded-md border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50"
+      >
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-left",
+            !selectedItem && "text-muted-foreground"
+          )}
+        >
+          {selectedItem ? selectedItem.name : placeholder}
+        </span>
+      </ComboboxTrigger>
+
+      <ComboboxContent
+        className="w-(--anchor-width) min-w-(--anchor-width)"
+        align="start"
+        sideOffset={4}
+      >
+        <ComboboxInput
+          placeholder={searchPlaceholder}
+          showTrigger={false}
+          showSearchIcon={true}
+        />
+        <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
+        <ComboboxList>
+          {(item: FormComboboxOption) => (
+            <ComboboxItem key={item.id} value={item}>
+              {item.name}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
 
 interface ApiResponse {
   success: boolean
@@ -113,8 +206,21 @@ export function ContributionForm({
   const [uploadStatus, setUploadStatus] = useState<PdfUploadStatus>("idle")
   const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadError, setUploadError] = useState<string | undefined>()
+  const [duplicateNoteUrl, setDuplicateNoteUrl] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSavingDraft, setIsSavingDraft] = useState(false)
+  const [submittedNoteId, setSubmittedNoteId] = useState<string | null>(null)
+  const [lastSubmittedIsDraft, setLastSubmittedIsDraft] = useState(false)
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _setSubmittedNoteId = setSubmittedNoteId
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _setLastSubmittedIsDraft = setLastSubmittedIsDraft
+
+  const { status: processingStatus, isPolling } = usePdfProcessing(
+    submittedNoteId,
+    !isEditing && submittedNoteId !== null
+  )
 
   const form = useForm<ContributionFormValues>({
     resolver: zodResolver(
@@ -166,6 +272,7 @@ export function ContributionForm({
   const handleFileSelect = (file: File | null) => {
     setUploadError(undefined)
     setUploadStatus("idle")
+    setDuplicateNoteUrl(null)
     form.setValue("file", file as unknown as File, {
       shouldValidate: true,
       shouldDirty: true,
@@ -185,6 +292,7 @@ export function ContributionForm({
   const onSubmit = async (values: ContributionFormValues, isDraft: boolean) => {
     if (isSubmitting) return // guard against double submission
     setIsSubmitting(true)
+    setDuplicateNoteUrl(null)
     if (!isEditing) {
       setUploadStatus("uploading")
     }
@@ -229,9 +337,17 @@ export function ContributionForm({
       if (!result.success) {
         setUploadStatus("error")
         setUploadError(result.message)
-        toast.error(
-          result.message || "Unable to submit your note. Please try again."
+
+        // Show error toast for immediate feedback
+        toast.error(result.message)
+
+        // Check for duplicate file error and store URL for inline display
+        const duplicateMatch = result.message.match(
+          /You can view the existing note at (\/notes\/[\w-]+)/
         )
+        if (duplicateMatch) {
+          setDuplicateNoteUrl(duplicateMatch[1])
+        }
         return
       }
 
@@ -320,6 +436,54 @@ export function ContributionForm({
         </Card>
       ) : null}
 
+      {submittedNoteId && !isEditing && (
+        <Card className="border-primary/30 bg-background">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <span className="size-4 rounded-full border border-primary/30 bg-primary/10" />
+              Processing your PDF
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                {processingStatus?.processingStatus === "PROCESSING" ? (
+                  <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                ) : processingStatus?.processingStatus === "READY" ? (
+                  <span className="text-green-600">✓</span>
+                ) : (
+                  <span className="text-red-600">✗</span>
+                )}
+              </div>
+              <div>
+                <p className="font-medium">
+                  {processingStatus?.processingStatus === "PROCESSING"
+                    ? "Extracting pages and metadata..."
+                    : processingStatus?.processingStatus === "READY"
+                      ? `Ready — ${processingStatus.pageCount} pages`
+                      : "Processing failed. Please try again."}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {isPolling ? "This may take a few seconds..." : ""}
+                </p>
+              </div>
+            </div>
+            {processingStatus?.processingStatus === "READY" &&
+              !lastSubmittedIsDraft && (
+                <p className="text-sm text-green-600">
+                  Your note is ready and submitted for review.
+                </p>
+              )}
+            {processingStatus?.processingStatus === "FAILED" && (
+              <p className="text-sm text-red-600">
+                Processing failed. You can try submitting again or contact
+                support.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="bg-background">
         <CardHeader>
           <CardTitle className="text-lg">Note Information</CardTitle>
@@ -335,12 +499,14 @@ export function ContributionForm({
                     Title <span className="text-destructive">*</span>
                   </FieldLabel>
 
-                  <Input
+                  <VoiceInput
                     {...field}
                     id="note-title"
                     placeholder="Physics Chapter 3 — Electromagnetic Induction"
                     disabled={isSubmitting}
                     aria-invalid={fieldState.invalid}
+                    label="Title"
+                    value={field.value ?? ""}
                   />
 
                   {fieldState.invalid && (
@@ -358,7 +524,8 @@ export function ContributionForm({
                     Subject <span className="text-destructive">*</span>
                   </FieldLabel>
 
-                  <SearchSelect
+                  <FormCombobox
+                    id="subject"
                     options={SUBJECTS}
                     value={field.value}
                     onChange={field.onChange}
@@ -366,6 +533,7 @@ export function ContributionForm({
                     placeholder="Select subject"
                     searchPlaceholder="Search subjects..."
                     emptyMessage="No subject found."
+                    ariaInvalid={fieldState.invalid}
                   />
 
                   {fieldState.invalid && (
@@ -384,7 +552,7 @@ export function ContributionForm({
                     Category <span className="text-destructive">*</span>
                   </FieldLabel>
 
-                  <SearchSelect
+                  <FormCombobox
                     options={NOTES_CATEGORIES}
                     value={field.value ?? ""}
                     onChange={field.onChange}
@@ -392,6 +560,7 @@ export function ContributionForm({
                     placeholder="Select category"
                     searchPlaceholder="Search categories..."
                     emptyMessage="No category found."
+                    ariaInvalid={fieldState.invalid}
                   />
 
                   {fieldState.invalid && (
@@ -409,14 +578,17 @@ export function ContributionForm({
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="note-description">Description</FieldLabel>
 
-                <Textarea
+                <VoiceInput
                   {...field}
+                  type="textarea"
                   id="note-description"
                   placeholder="Briefly describe what these notes cover..."
                   disabled={isSubmitting}
                   rows={4}
                   aria-invalid={fieldState.invalid}
                   className="resize-none"
+                  label="Description"
+                  value={field.value ?? ""}
                 />
 
                 <div className="flex items-center justify-between">
@@ -444,7 +616,7 @@ export function ContributionForm({
                     Education Level <span className="text-destructive">*</span>
                   </FieldLabel>
 
-                  <SearchSelect
+                  <FormCombobox
                     options={EDUCATIONAL_LEVELS}
                     value={field.value ?? ""}
                     onChange={field.onChange}
@@ -452,6 +624,7 @@ export function ContributionForm({
                     placeholder="Select education level"
                     searchPlaceholder="Search education level..."
                     emptyMessage="No education level found."
+                    ariaInvalid={fieldState.invalid}
                   />
 
                   {fieldState.invalid && (
@@ -469,7 +642,7 @@ export function ContributionForm({
                     Course/Program <span className="text-destructive">*</span>
                   </FieldLabel>
 
-                  <SearchSelect
+                  <FormCombobox
                     options={filteredPrograms}
                     value={field.value ?? ""}
                     onChange={field.onChange}
@@ -477,6 +650,7 @@ export function ContributionForm({
                     placeholder="Select course/program"
                     searchPlaceholder="Search course/program..."
                     emptyMessage="No course/program found."
+                    ariaInvalid={fieldState.invalid}
                   />
 
                   {fieldState.invalid && (
@@ -494,13 +668,15 @@ export function ContributionForm({
                     Grade <span className="text-destructive">*</span>
                   </FieldLabel>
 
-                  <SearchSelect
+                  <FormCombobox
                     options={gradeOptions}
                     value={field.value ?? ""}
                     onChange={field.onChange}
+                    disabled={isSubmitting}
                     placeholder="Select grade or year"
                     searchPlaceholder="Search grade..."
                     emptyMessage="No grade found."
+                    ariaInvalid={fieldState.invalid}
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
@@ -516,11 +692,13 @@ export function ContributionForm({
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Topic</FieldLabel>
 
-                  <Input
+                  <VoiceInput
                     {...field}
                     placeholder="e.g. Electromagnetic Induction"
                     disabled={isSubmitting}
                     aria-invalid={fieldState.invalid}
+                    label="Topic"
+                    value={field.value ?? ""}
                   />
 
                   {fieldState.invalid && (
@@ -538,11 +716,13 @@ export function ContributionForm({
                 <Field data-invalid={fieldState.invalid} className="">
                   <FieldLabel>Academic Year</FieldLabel>
 
-                  <Input
+                  <VoiceInput
                     {...field}
                     placeholder="eg. 2083-2084"
                     disabled={isSubmitting}
                     aria-invalid={fieldState.invalid}
+                    label="Academic Year"
+                    value={field.value ?? ""}
                   />
 
                   {fieldState.invalid && (
@@ -562,11 +742,13 @@ export function ContributionForm({
                 >
                   <FieldLabel>Tags(Comma separated)</FieldLabel>
 
-                  <Input
+                  <VoiceInput
                     {...field}
                     placeholder="eg. electromagnetic induction, physics, electromagnetism"
                     disabled={isSubmitting}
                     aria-invalid={fieldState.invalid}
+                    label="Tags"
+                    value={field.value ?? ""}
                   />
 
                   {fieldState.invalid && (
@@ -672,12 +854,14 @@ export function ContributionForm({
                       )}
                     </FieldLabel>
 
-                    <Input
+                    <VoiceInput
                       {...field}
                       id="original-author"
                       placeholder="e.g. John Doe"
                       disabled={isSubmitting}
                       aria-invalid={fieldState.invalid}
+                      label="Original Author"
+                      value={field.value ?? ""}
                     />
 
                     <FieldDescription>
@@ -704,13 +888,15 @@ export function ContributionForm({
                       )}
                     </FieldLabel>
 
-                    <Input
+                    <VoiceInput
                       {...field}
                       id="source-url"
                       type="url"
                       placeholder="https://example.com/..."
                       disabled={isSubmitting}
                       aria-invalid={fieldState.invalid}
+                      label="Source URL"
+                      value={field.value ?? ""}
                     />
 
                     <FieldDescription>
@@ -769,51 +955,30 @@ export function ContributionForm({
         </CardContent>
       </Card>
 
-      <p className="text-sm text-muted-foreground">
-        ✓ Your submission will be reviewed before publication.
-      </p>
-
-      {/* <div className="border-t pt-5">
-        <h4 className="mb-3 text-sm font-semibold">Before you submit</h4>
-
-        <ul className="space-y-2 text-sm text-muted-foreground">
-          <li className="flex items-start gap-2">
-            <HugeiconsIcon
-              icon={CheckmarkCircle02Icon}
-              className="mt-0.5 size-4 shrink-0"
-              strokeWidth={2}
-            />
-            Title and description accurately describe the note.
-          </li>
-
-          <li className="flex items-start gap-2">
-            <HugeiconsIcon
-              icon={CheckmarkCircle02Icon}
-              className="mt-0.5 size-4 shrink-0"
-              strokeWidth={2}
-            />
-            Subject, course, and grade are correctly selected.
-          </li>
-
-          <li className="flex items-start gap-2">
-            <HugeiconsIcon
-              icon={CheckmarkCircle02Icon}
-              className="mt-0.5 size-4 shrink-0"
-              strokeWidth={2}
-            />
-            The uploaded file is readable and complete.
-          </li>
-
-          <li className="flex items-start gap-2">
-            <HugeiconsIcon
-              icon={CheckmarkCircle02Icon}
-              className="mt-0.5 size-4 shrink-0"
-              strokeWidth={2}
-            />
-            The content does not violate copyright or other rights.
-          </li>
-        </ul>
-      </div> */}
+      {duplicateNoteUrl && (
+        <div className="animate-in rounded-lg border border-destructive/20 bg-destructive/10 p-4 duration-200 slide-in-from-top-2">
+          <div className="flex items-center gap-2 text-destructive">
+            <span className="font-medium">
+              This PDF has already been submitted.
+            </span>
+            <Link
+              href={duplicateNoteUrl as Route}
+              className="flex items-center gap-2 font-medium text-destructive underline underline-offset-2"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View existing note{" "}
+              <HugeiconsIcon
+                icon={ArrowUpRight03Icon}
+                size={24}
+                color="currentColor"
+                strokeWidth={1.5}
+                className="size-4"
+              />
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="flex justify-end gap-3">
         <Button
@@ -893,7 +1058,7 @@ function submitWithProgress(
   onProgress: (percent: number) => void,
   request: { method: "PATCH" | "POST"; url: string }
 ): Promise<ApiResponse> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const xhr = new XMLHttpRequest()
     xhr.open(request.method, request.url)
 
@@ -910,32 +1075,30 @@ function submitWithProgress(
       // console.log("RESPONSE:", JSON.stringify(xhr.responseText))
 
       if (!xhr.responseText) {
-        reject(new Error(`Empty response from server. HTTP ${xhr.status}`))
+        resolve({
+          success: false,
+          message: `Empty response from server. HTTP ${xhr.status}`,
+        })
         return
       }
 
       try {
         const json = JSON.parse(xhr.responseText) as ApiResponse
-
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(json)
-        } else {
-          reject(
-            new Error(
-              json.message || `Request failed with status ${xhr.status}`
-            )
-          )
-        }
+        resolve(json)
       } catch (error) {
         console.error("JSON parse failed:", error)
-
-        reject(
-          new Error(`Invalid JSON response from server. HTTP ${xhr.status}`)
-        )
+        resolve({
+          success: false,
+          message: `Invalid JSON response from server. HTTP ${xhr.status}`,
+        })
       }
     }
 
-    xhr.onerror = () => reject(new Error("Network error while submitting."))
+    xhr.onerror = () =>
+      resolve({
+        success: false,
+        message: "Network error while submitting.",
+      })
     xhr.send(formData)
   })
 }

@@ -14,21 +14,22 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import { SearchSelect } from "@/components/shared/search-select"
+
 import { Route } from "next"
 import { NOTE_STATUSES } from "@/validations/note"
 import { STATUS_CONFIG } from "@/types/contribution"
+import { ALL, SearchableFilter } from "@/components/ui/searchable-filter"
 
 export interface FilterOption {
   label: string
@@ -47,10 +48,6 @@ const SORT_LABELS: Record<string, string> = {
   newest: "Newest",
   oldest: "Oldest",
   most_downloaded: "Most Downloaded",
-}
-
-function getSingleValue(value: string | string[]) {
-  return Array.isArray(value) ? (value[0] ?? "") : value
 }
 
 function FilterFields({
@@ -187,55 +184,50 @@ function FilterFields({
           </SelectContent>
         </Select>
 
-        <SearchSelect
+        <SearchableFilter
           value={subject}
-          onChange={(value) => {
-            const nextValue = getSingleValue(value)
+          onValueChange={(nextValue) =>
             updateParam(
               "subject",
-              nextValue === subject ? null : nextValue || null
+              nextValue === ALL && nextValue !== subject
+                ? null
+                : nextValue || null
             )
-          }}
-          options={subjectOptions.map((option) => ({
-            id: option.value,
-            name: option.label,
-          }))}
-          placeholder="All subjects"
-          searchPlaceholder="Search subjects..."
+          }
+          options={subjectOptions}
+          placeholder="Search subjects.."
+          ariaLabel="Search subjects..."
         />
 
-        <SearchSelect
+        <SearchableFilter
           value={level}
-          onChange={(value) => {
-            const nextValue = getSingleValue(value)
+          onValueChange={(nextValue) =>
             updateParams({
-              level: nextValue === level ? null : nextValue || null,
+              level:
+                nextValue === ALL && nextValue !== level
+                  ? null
+                  : nextValue || null,
               course: null,
             })
-          }}
-          options={levelOptions.map((option) => ({
-            id: option.value,
-            name: option.label,
-          }))}
-          placeholder="All education levels"
-          searchPlaceholder="Search levels..."
+          }
+          options={levelOptions}
+          placeholder="Search education levels.."
+          ariaLabel="Search levels..."
         />
 
-        <SearchSelect
+        <SearchableFilter
           value={course}
-          onChange={(value) => {
-            const nextValue = getSingleValue(value)
+          onValueChange={(nextValue) =>
             updateParam(
               "course",
-              nextValue === course ? null : nextValue || null
+              nextValue === ALL && nextValue !== course
+                ? null
+                : nextValue || null
             )
-          }}
-          options={filteredCourseOptions.map((option) => ({
-            id: option.value,
-            name: option.label,
-          }))}
-          placeholder="All courses"
-          searchPlaceholder="Search courses..."
+          }
+          options={filteredCourseOptions}
+          placeholder="Search courses.."
+          ariaLabel="Search courses..."
           disabled={!level}
         />
 
@@ -280,8 +272,8 @@ export function ContributionFilters(props: ContributionFiltersProps) {
       </div>
 
       <div className="md:hidden">
-        <Sheet>
-          <SheetTrigger
+        <Drawer swipeDirection="down" showSwipeHandle>
+          <DrawerTrigger
             render={
               <Button variant="outline" className="w-full gap-2">
                 <HugeiconsIcon
@@ -294,19 +286,16 @@ export function ContributionFilters(props: ContributionFiltersProps) {
                 Filters
               </Button>
             }
-          ></SheetTrigger>
-          <SheetContent
-            side="bottom"
-            className="max-h-[85vh] overflow-y-auto px-4 pb-6"
-          >
-            <SheetHeader className="px-0 pb-0">
-              <SheetTitle className={"text-lg"}>Filter notes</SheetTitle>
-            </SheetHeader>
+          ></DrawerTrigger>
+          <DrawerContent className="max-h-[85vh] overflow-y-auto px-4 pb-6">
+            <DrawerHeader className="px-0 pb-0">
+              <DrawerTitle className={"text-lg"}>Filter notes</DrawerTitle>
+            </DrawerHeader>
             <div className="mt-4">
               <FilterFields {...props} />
             </div>
-          </SheetContent>
-        </Sheet>
+          </DrawerContent>
+        </Drawer>
       </div>
     </>
   )
