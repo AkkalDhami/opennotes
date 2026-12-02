@@ -1,9 +1,13 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
-export function ContributorCardSkeleton() {
+export function ContributorCardSkeleton({ className }: { className?: string }) {
   return (
     <div
-      className="flex min-w-60 flex-col items-center gap-3 rounded-xl border border-border bg-card p-6"
+      className={cn(
+        "flex min-w-60 flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-6",
+        className
+      )}
       aria-hidden="true"
     >
       <Skeleton className="size-22 rounded-full" />

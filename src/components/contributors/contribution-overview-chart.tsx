@@ -5,6 +5,7 @@ import {
   type ChartConfig,
 } from "@/components/evilcharts/charts/echarts-area-chart"
 import type { ContributorChartMonth } from "@/lib/contributors/get-contributor-chart-data"
+import { SubHeading } from "@/components/ui/sub-heading"
 
 const config = {
   contributionPoints: {
@@ -29,22 +30,20 @@ export function ContributionOverviewChart({
   const totalNotes = data.reduce((sum, month) => sum + month.publishedNotes, 0)
 
   return (
-    <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Contribution overview</h2>
-          <p className="text-sm text-muted-foreground">
-            Published notes and points earned this year
-          </p>
+    <section className="min-w-0">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <SubHeading as="h3">Contribution overview</SubHeading>
+          <SubHeading>Published notes and points earned this year</SubHeading>
         </div>
         <div className="flex gap-4 text-sm">
           <div className="space-y-1">
             <span className="block text-muted-foreground">Points</span>
-            <strong>{totalPoints.toLocaleString()}</strong>
+            <strong>{totalPoints.toLocaleString("en-US")}</strong>
           </div>
           <div className="space-y-1">
             <span className="block text-muted-foreground">Published notes</span>
-            <strong>{totalNotes.toLocaleString()}</strong>
+            <strong>{totalNotes.toLocaleString("en-US")}</strong>
           </div>
         </div>
       </div>
