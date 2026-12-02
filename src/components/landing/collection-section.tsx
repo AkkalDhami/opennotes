@@ -8,15 +8,18 @@ import {
   type CollectionCardData,
   type CollectionView,
 } from "@/components/collections/collection-card"
+import { CollectionSaveButton } from "@/components/collections/collection-save-button"
 
 type CollectionSectionProps = {
   collections: CollectionCardData[]
   view?: CollectionView
+  savedCollectionIds: Set<string>
 }
 
 export function CollectionSection({
   collections,
   view = "grid",
+  savedCollectionIds,
 }: CollectionSectionProps) {
   return (
     <Section id="collections-section" aria-labelledby="collections-heading">
@@ -50,6 +53,13 @@ export function CollectionSection({
               index={index}
               view={view}
               reveal={false}
+              action={
+                <CollectionSaveButton
+                  compact
+                  collectionId={collection.id}
+                  initialSaved={savedCollectionIds.has(collection.id ?? "")}
+                />
+              }
             />
           </Reveal>
         ))}
