@@ -36,12 +36,17 @@ function CommandDialog({
   description = "Search for a command to run...",
   children,
   className,
+  contentProps,
   showCloseButton = false,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   title?: string
   description?: string
   className?: string
+  contentProps?: Omit<
+    React.ComponentProps<typeof DialogContent>,
+    "children" | "className" | "showCloseButton"
+  >
   showCloseButton?: boolean
   children: React.ReactNode
 }) {
@@ -52,6 +57,7 @@ function CommandDialog({
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <DialogContent
+        {...contentProps}
         className={cn(
           "top-1/3 translate-y-0 overflow-hidden rounded-lg! p-0",
           className
@@ -66,11 +72,24 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  wrapperClassName,
+  inputGroupClassName,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  wrapperClassName?: string
+  inputGroupClassName?: string
+}) {
   return (
-    <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+    <div
+      data-slot="command-input-wrapper"
+      className={cn("p-1 pb-0", wrapperClassName)}
+    >
+      <InputGroup
+        className={cn(
+          "h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pr-2! *:data-[slot=input-group-addon]:pl-2!",
+          inputGroupClassName
+        )}
+      >
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(

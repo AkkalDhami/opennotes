@@ -6,7 +6,6 @@ import { motion, useInView, useReducedMotion } from "motion/react"
 import { cn } from "@/lib/utils"
 
 type HighlightProps = React.ComponentProps<"span"> & {
-  /** "solid" = tinted fill (dark-mode look), "hatch" = diagonal stripes (light-mode look) */
   variant?: "solid" | "hatch" | "outline"
   /** Corner handle shape */
   handle?: "square" | "rounded"
@@ -68,6 +67,7 @@ export function Highlight({
             "bg-[color-mix(in_oklab,var(--hl)_15%,transparent)]",
           variant === "outline" &&
             "bg-[repeating-linear-gradient(135deg,currentColor_0_1px,transparent_1px_4px)] text-[color-mix(in_oklab,var(--hl)_15%,transparent)] dark:border-[color-mix(in_oklab,var(--hl)_75%,transparent)] dark:bg-[color-mix(in_oklab,var(--hl)_6%,transparent)] dark:text-[color-mix(in_oklab,var(--hl)_20%,transparent)]",
+
           variant === "hatch" &&
             "border-[color-mix(in_oklab,var(--hl)_70%,transparent)] bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--hl)_100%,transparent)_0_2px,transparent_2px_7px),color-mix(in_oklab,var(--hl)_56%,transparent)]"
         )}
@@ -81,7 +81,7 @@ export function Highlight({
           key={position}
           aria-hidden
           className={cn(
-            "pointer-events-none absolute z-30 border-2 border-(--hl) bg-(--np-background)",
+            "pointer-events-none absolute z-30 border-2 border-(--hl) bg-background",
             compact ? "size-1.75" : "size-2",
             handle === "rounded" && "shrink-0 rounded-full",
             position

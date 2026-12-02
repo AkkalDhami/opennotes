@@ -5,6 +5,7 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
+  useReducedMotion,
   useSpring,
   useTransform,
   MotionStyle,
@@ -18,6 +19,7 @@ export type TiltProps = {
   rotationFactor?: number
   isRevese?: boolean
   springOptions?: SpringOptions
+  key?: string
 }
 
 export function Tilt({
@@ -29,6 +31,7 @@ export function Tilt({
   springOptions,
 }: TiltProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const shouldReduceMotion = useReducedMotion()
 
   const x = useMotionValue(0)
   const y = useMotionValue(0)
@@ -54,7 +57,7 @@ export function Tilt({
   const transform = useMotionTemplate`perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return
+    if (!ref.current || shouldReduceMotion) return
 
     const rect = ref.current.getBoundingClientRect()
     const width = rect.width
@@ -81,10 +84,10 @@ export function Tilt({
       style={{
         transformStyle: "preserve-3d",
         ...style,
-        transform,
+        transform: shouldReduceMotion ? undefined : transform,
       }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      onMouseMove={shouldReduceMotion ? undefined : handleMouseMove}
+      onMouseLeave={shouldReduceMotion ? undefined : handleMouseLeave}
     >
       {children}
     </motion.div>
