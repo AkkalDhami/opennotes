@@ -35,7 +35,11 @@ export function NoteSort() {
   }
 
   return (
-    <Select value={activeSort} onValueChange={handleChange}>
+    <Select
+      items={NOTE_SORT_OPTIONS}
+      value={activeSort}
+      onValueChange={handleChange}
+    >
       <SelectTrigger
         aria-label="Sort notes"
         className="w-full data-[size=default]:h-10 sm:w-52"

@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Search01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
-import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import {
   SearchSuggestions,
   useSearchAutocomplete,
@@ -14,6 +19,7 @@ import {
   parseNoteFilters,
 } from "@/lib/notes/note-filters"
 import { Route } from "next"
+import type { NoteSuggestion } from "@/lib/search/search-types"
 
 const DEBOUNCE_MS = 350
 
@@ -21,6 +27,7 @@ export function NoteSearch() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  // const { openSearch } = useSearchBox()
 
   const currentFilters = parseNoteFilters(
     Object.fromEntries(searchParams.entries())
@@ -46,11 +53,28 @@ export function NoteSearch() {
   }
 
   /** Searches immediately, cancelling any debounced search already queued. */
-  function searchNow(nextQuery: string) {
+  function searchNow(nextQuery: string, suggestion?: NoteSuggestion) {
     if (debounceRef.current) clearTimeout(debounceRef.current)
     setValue(nextQuery)
+
+    if (suggestion?.kind === "title" && suggestion.slug) {
+      router.push(`/notes/${encodeURIComponent(suggestion.slug)}` as Route, {
+        scroll: false,
+      })
+      return
+    }
+
     updateUrl(nextQuery)
   }
+
+  // function openDialog() {
+  //   if (debounceRef.current) clearTimeout(debounceRef.current)
+  //   openSearch({
+  //     action: pathname,
+  //     params: searchParams.toString(),
+  //     initialQuery: value,
+  //   })
+  // }
 
   const autocomplete = useSearchAutocomplete({
     value,
@@ -68,42 +92,54 @@ export function NoteSearch() {
     searchNow("")
   }
 
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
+  }, [])
+
   return (
     <div className="relative w-full">
-      <HugeiconsIcon
-        icon={Search01Icon}
-        size={16}
-        color="currentColor"
-        strokeWidth={2}
-        className="pointer-events-none absolute top-1/2 left-5 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
-        type="text"
-        inputMode="search"
-        autoFocus
-        value={value}
-        onChange={(e) => handleChange(e.target.value)}
-        placeholder="Search by title, subject, topic, tags, contributor..."
-        aria-label="Search notes"
-        className="h-14 rounded-lg pr-6 pl-12 focus-visible:ring-0"
-        {...autocomplete.inputProps}
-      />
-      {value && (
-        <button
-          type="button"
-          onClick={handleClear}
-          className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
+      <InputGroup className="h-14 rounded-lg bg-transparent focus-within:ring-0 dark:bg-transparent">
+        <InputGroupAddon className="pr-2 pl-4">
           <HugeiconsIcon
-            icon={Cancel01Icon}
-            size={16}
+            icon={Search01Icon}
+            size={18}
             color="currentColor"
             strokeWidth={2}
-            className="size-4"
+            className="text-muted-foreground"
+            aria-hidden="true"
           />
-          <span className="sr-only">Clear search</span>
-        </button>
-      )}
+        </InputGroupAddon>
+        <InputGroupInput
+          type="text"
+          inputMode="search"
+          autoFocus
+          value={value}
+          onChange={(e) => handleChange(e.target.value)}
+          placeholder="Search by title, subject, topic, tags, contributor..."
+          aria-label="Search notes"
+          className="h-full"
+          {...autocomplete.inputProps}
+        />
+        <InputGroupAddon align="inline-end" className="gap-1 pr-2">
+          {value && (
+            <InputGroupButton
+              size="icon-xs"
+              onClick={handleClear}
+              aria-label="Clear search"
+            >
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                size={16}
+                color="currentColor"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </InputGroupButton>
+          )}
+        </InputGroupAddon>
+      </InputGroup>
 
       {autocomplete.isOpen && (
         <SearchSuggestions

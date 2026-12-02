@@ -15,7 +15,7 @@ import { PublicNote } from "@/types/note"
 import { formatFileSize, formatCompactNumber } from "@/lib/notes/format"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { DownloadNoteButton } from "@/components/shared/download-note-button"
-import { BookmarkButton } from "@/components/shared/bookmark-button"
+import { NoteBookmarkButton } from "@/components/shared/note-bookmark-button"
 import { getEducationNames } from "@/utils/get-edu-name"
 import { formatNoteMeta } from "@/utils/format"
 import { useModal } from "@/hooks/use-modal-store"
@@ -158,7 +158,7 @@ export function NoteListItem({
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex items-center gap-2">
-              <BookmarkButton
+              <NoteBookmarkButton
                 noteId={note.id}
                 initialBookmarked={note.isBookmarked}
               />

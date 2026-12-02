@@ -7,6 +7,7 @@ import {
   Copy01Icon,
   MoreVerticalSquare01Icon,
   FolderAddIcon,
+  Flag02Icon,
 } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { NoteShareButton } from "./note-share-button"
@@ -30,9 +31,10 @@ import { NoteFeedbackMenuItems } from "./note-feedback-menu-items"
 interface NoteActionsProps {
   note: PublicNote
   fileUrl: string
+  supportEmail: string
 }
 
-export function NoteActions({ note, fileUrl }: NoteActionsProps) {
+export function NoteActions({ note, fileUrl, supportEmail }: NoteActionsProps) {
   const { open } = useModal()
 
   const { copy } = useCopyToClipboard()
@@ -120,8 +122,9 @@ export function NoteActions({ note, fileUrl }: NoteActionsProps) {
                 url: url,
                 title: note.title,
               }}
+              supportEmail={supportEmail}
             />
-            {/* <DropdownMenuItem
+            <DropdownMenuItem
               onClick={() =>
                 open("report-note", {
                   reportNoteId: note.id,
@@ -136,7 +139,7 @@ export function NoteActions({ note, fileUrl }: NoteActionsProps) {
                 aria-hidden="true"
               />
               Report note
-            </DropdownMenuItem> */}
+            </DropdownMenuItem>
           </DropdownMenuGroup>
 
           <DropdownMenuGroup>

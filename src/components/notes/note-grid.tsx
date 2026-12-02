@@ -32,7 +32,7 @@ export function NoteGrid({ result, filters, view }: NoteGridProps) {
           ))}
         </NoteList>
       ) : (
-        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+        <div className="columns-1 sm:columns-2 lg:columns-3">
           {result.notes.map((note) => (
             <NoteCard key={note.id} note={note} />
           ))}

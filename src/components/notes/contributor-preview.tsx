@@ -1,14 +1,13 @@
 import Link from "next/link"
 import { PublicContributor, PublicNote } from "@/types/note"
-import { getInitials } from "@/utils/get-initials"
 import { cn } from "@/lib/utils"
-import { CheckmarkBadge01Icon, Link04Icon } from "@hugeicons/core-free-icons"
+import { Link04Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { SubHeading } from "@/components/ui/sub-heading"
 import { sliceContent } from "@/utils/slice-content"
 import { NoteCard } from "./note-card"
 import { buttonVariants } from "@/components/ui/button"
+import { VerifiedUserAvatar } from "../shared/verified-user-avatar"
 
 interface ContributorPreviewProps {
   contributor: PublicContributor
@@ -26,30 +25,16 @@ export function ContributorPreview({
       <div className="space-y-4">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <Avatar className="size-18 border">
-              <AvatarImage
-                src={contributor.avatarUrl ?? undefined}
-                alt={`${sliceContent(contributor.name)}'s avatar`}
-              />
-              <AvatarFallback className="text-2xl font-semibold">
-                {getInitials(contributor.name)}
-              </AvatarFallback>
-            </Avatar>
-            <HugeiconsIcon
-              icon={CheckmarkBadge01Icon}
-              size={24}
-              color="currentColor"
-              strokeWidth={2}
-              className={cn(
-                "size-5 fill-blue-600 stroke-blue-600 text-white",
-                "absolute -right-0.5 bottom-0.5 flex items-center justify-center rounded-full bg-background"
-              )}
+            <VerifiedUserAvatar
+              displayName={contributor.name}
+              avatarUrl={contributor.avatarUrl}
+              size="md"
             />
           </div>
           <div className="lg:min-w-0">
             <Link
               href={`/contributors/${contributor.username}`}
-              className="flex flex-wrap items-center gap-3 truncate text-lg font-medium text-foreground underline-offset-2 hover:underline"
+              className="flex flex-wrap items-center gap-3 truncate text-lg font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
             >
               {contributor.name}
 
@@ -84,7 +69,7 @@ export function ContributorPreview({
       </div>
 
       {notes && notes?.length > 0 && (
-        <div className="scrollbar-none space-y-6 overflow-y-auto pb-3 lg:max-h-140">
+        <div className="scroll-fade-y scrollbar-none space-y-6 overflow-y-auto pb-3 lg:max-h-140">
           <SubHeading as="h3" className="mb-4">
             More from {sliceContent(contributor.name)}:
           </SubHeading>

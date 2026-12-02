@@ -1,10 +1,14 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useTransition } from "react"
+import toast from "react-hot-toast"
 import { motion, useReducedMotion } from "motion/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowUpRight01Icon,
+  Cancel01Icon,
   Download01Icon,
   FolderAddIcon,
 } from "@hugeicons/core-free-icons"
@@ -12,24 +16,39 @@ import { PublicNote } from "@/types/note"
 import { formatFileSize, formatCompactNumber } from "@/lib/notes/format"
 import { cn } from "@/lib/utils"
 import { DownloadNoteButton } from "@/components/shared/download-note-button"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Route } from "next"
 import { NoiseTexture } from "@/components/ui/noise-texture"
 import { Tilt } from "@/components/ui/tilt"
 import { formatNoteMeta } from "@/utils/format"
-import { BookmarkButton } from "@/components/shared/bookmark-button"
+import { NoteBookmarkButton } from "@/components/shared/note-bookmark-button"
 import { useModal } from "@/hooks/use-modal-store"
+import { removeNoteFromCollection } from "@/lib/user/collections"
 
 import { getEducationNames } from "@/utils/get-edu-name"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 
 interface NoteCardProps {
   note: PublicNote
+  isOwner?: boolean
+  /** When rendered inside an owned collection, show a direct remove control. */
+  collectionId?: string
+  /** Stretch cards to equal height inside a CSS grid. */
+  fullHeight?: boolean
+  /** Source context for rendering variations. */
   from?: "contributor"
 }
 
-export function NoteCard({ note, from }: NoteCardProps) {
+export function NoteCard({
+  note,
+  isOwner,
+  collectionId,
+  fullHeight = false,
+}: NoteCardProps) {
   const { open } = useModal()
+  const router = useRouter()
+  const [isRemoving, startRemoveTransition] = useTransition()
   const shouldReduceMotion = useReducedMotion()
 
   const { subject, educationLevel, course, grade } = getEducationNames({
@@ -39,26 +58,77 @@ export function NoteCard({ note, from }: NoteCardProps) {
     grade: note.grade,
   })
 
+  function handleRemoveFromCollection() {
+    if (!collectionId) return
+
+    startRemoveTransition(async () => {
+      const result = await removeNoteFromCollection({
+        collectionId,
+        noteId: note.id,
+      })
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+
+      toast.success("Note removed from collection")
+      router.refresh()
+    })
+  }
+
   return (
-    <Tilt isRevese className="mb-4 break-inside-avoid">
+    <Tilt
+      isRevese
+      className={cn("break-inside-avoid", fullHeight ? "h-full" : "mb-4")}
+    >
       <motion.div
         whileHover={
           shouldReduceMotion
             ? undefined
             : { transition: { duration: 0.2, ease: "easeOut" } }
         }
-        className="group relative flex flex-col space-y-2 overflow-hidden rounded-lg border bg-card p-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className={cn(
+          "group relative flex flex-col space-y-2 overflow-hidden rounded-lg border bg-card p-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          fullHeight && "h-full"
+        )}
       >
         <>
           <NoiseTexture noiseOpacity={0.2} />
           <Link
             href={`/notes/${note.slug}`}
-            className="line-clamp-2 w-auto pr-8 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+            className={cn(
+              "line-clamp-3 w-auto pr-8 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline",
+              collectionId && "pl-10"
+            )}
           >
             {note.title}
           </Link>
 
-          <BookmarkButton
+          {collectionId && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon-sm"
+              disabled={isRemoving}
+              onClick={handleRemoveFromCollection}
+              aria-label={`Remove ${note.title} from collection`}
+              title="Remove from collection"
+              className="absolute top-3 left-3 z-10 bg-background/80"
+            >
+              {isRemoving ? (
+                <Spinner />
+              ) : (
+                <HugeiconsIcon
+                  icon={Cancel01Icon}
+                  size={16}
+                  color="currentColor"
+                  strokeWidth={2}
+                />
+              )}
+            </Button>
+          )}
+
+          <NoteBookmarkButton
             noteId={note.id}
             initialBookmarked={note.isBookmarked}
             className="group/bookmark absolute top-3 right-4 z-10"
@@ -93,7 +163,7 @@ export function NoteCard({ note, from }: NoteCardProps) {
             {formatNoteMeta([educationLevel, course, grade, subject])}
           </p>
 
-          {from !== "contributor" && (
+          {!isOwner && (
             <div className="mt-2 flex items-center gap-2">
               <VerifiedUserAvatar
                 displayName={note.contributor.name}
@@ -124,7 +194,12 @@ export function NoteCard({ note, from }: NoteCardProps) {
             ])}
           </div>
 
-          <div className="mt-2 grid w-full items-center gap-2 sm:grid-cols-2">
+          <div
+            className={cn(
+              "grid w-full items-center gap-2 sm:grid-cols-2",
+              fullHeight ? "mt-auto pt-2" : "mt-2"
+            )}
+          >
             <DownloadNoteButton
               noteId={note.id}
               className="inline-flex items-center gap-1 text-sm font-normal"
