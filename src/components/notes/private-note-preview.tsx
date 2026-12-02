@@ -9,7 +9,7 @@ export function PrivateNotePreview({ noteId, title }: PrivateNotePreviewProps) {
       <iframe
         src={`/api/notes/${noteId}/preview`}
         title={`${title} — PDF preview`}
-        className="h-[75vh] min-h-105 w-full"
+        className="h-[85vh] min-h-125 w-full"
       />
     </div>
   )

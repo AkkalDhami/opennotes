@@ -20,9 +20,20 @@ import {
   hasActiveFilters,
   parseNoteFilters,
 } from "@/lib/notes/note-filters"
-import { SearchSelect, SelectOption } from "@/components/shared/search-select"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@/components/ui/combobox"
+import type { SelectOption } from "@/components/shared/search-select"
+import { cn } from "@/lib/utils"
 import { NoteFilterState } from "@/types/note"
 import { Route } from "next"
+import { slugToTitle } from "@/utils/slug"
 
 export interface NoteFilterOptions {
   educationLevels: SelectOption[]
@@ -48,7 +59,141 @@ const EDUCATION_LEVEL_LABELS: Record<string, string> = {
   other: "Other",
 }
 
-/** SearchSelect has no built-in label — this keeps every field consistently labeled. */
+const ALL = "__all"
+
+function FilterCombobox({
+  id,
+  options,
+  value,
+  onChange,
+  placeholder,
+  searchPlaceholder = "Search...",
+  multiple = false,
+}: {
+  id?: string
+  options: SelectOption[]
+  value: string | string[]
+  onChange: (value: string | string[]) => void
+  placeholder: string
+  searchPlaceholder?: string
+  multiple?: boolean
+}) {
+  if (multiple) {
+    const selectedValues = Array.isArray(value) ? value : []
+    const selectedItems = options.filter((o) => selectedValues.includes(o.id))
+    const triggerLabel =
+      selectedItems.length === 0
+        ? placeholder
+        : selectedItems.length === 1
+          ? selectedItems[0].name
+          : `${selectedItems.length} selected`
+
+    return (
+      <Combobox
+        multiple
+        items={options}
+        value={selectedItems}
+        onValueChange={(nextItems: SelectOption[]) =>
+          onChange(nextItems.map((i) => i.id))
+        }
+        isItemEqualToValue={(a: SelectOption, b: SelectOption) => a.id === b.id}
+        itemToStringLabel={(item: SelectOption) => item.name}
+        itemToStringValue={(item: SelectOption) => item.id}
+      >
+        <ComboboxTrigger
+          id={id}
+          className="flex h-9 w-full items-center justify-between gap-1.5 rounded-md border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50"
+        >
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-left",
+              selectedItems.length === 0 && "text-muted-foreground"
+            )}
+          >
+            {triggerLabel}
+          </span>
+        </ComboboxTrigger>
+
+        <ComboboxContent
+          className="w-(--anchor-width) min-w-(--anchor-width)"
+          align="start"
+          sideOffset={4}
+        >
+          <ComboboxInput
+            placeholder={searchPlaceholder}
+            showTrigger={false}
+            showSearchIcon={true}
+          />
+          <ComboboxEmpty>No results found.</ComboboxEmpty>
+          <ComboboxList>
+            {(item: SelectOption) => (
+              <ComboboxItem key={item.id} value={item}>
+                {item.name}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    )
+  }
+
+  const singleValue = Array.isArray(value) ? (value[0] ?? "") : value
+  const items: SelectOption[] = [{ id: ALL, name: placeholder }, ...options]
+  const selectedItem = singleValue
+    ? (options.find((o) => o.id === singleValue) ?? items[0])
+    : items[0]
+
+  return (
+    <Combobox
+      items={items}
+      value={selectedItem}
+      onValueChange={(item: SelectOption | null) =>
+        onChange(!item || item.id === ALL ? "" : item.id)
+      }
+      isItemEqualToValue={(a: SelectOption | null, b: SelectOption | null) =>
+        a?.id === b?.id
+      }
+      itemToStringLabel={(item: SelectOption) => item.name}
+      itemToStringValue={(item: SelectOption) => item.id}
+    >
+      <ComboboxTrigger
+        id={id}
+        className="flex h-9 w-full items-center justify-between gap-1.5 rounded-md border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50"
+      >
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-left",
+            !singleValue && "text-muted-foreground"
+          )}
+        >
+          {selectedItem.name}
+        </span>
+      </ComboboxTrigger>
+
+      <ComboboxContent
+        className="w-(--anchor-width) min-w-(--anchor-width)"
+        align="start"
+        sideOffset={4}
+      >
+        <ComboboxInput
+          placeholder={searchPlaceholder}
+          showTrigger={false}
+          showSearchIcon={true}
+        />
+        <ComboboxEmpty>No results found.</ComboboxEmpty>
+        <ComboboxList>
+          {(item: SelectOption) => (
+            <ComboboxItem key={item.id} value={item}>
+              {item.name}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
+/** FilterCombobox has no built-in label — this keeps every field consistently labeled. */
 function FilterField({
   label,
   htmlFor,
@@ -99,11 +244,6 @@ export function NoteFilters({ options }: NoteFiltersProps) {
     }
   }
 
-  function handleTagsChange(value: string | string[]) {
-    const next = Array.isArray(value) ? value : value ? [value] : []
-    applyFilter({ tags: next.length > 0 ? next : undefined })
-  }
-
   function removeChip(key: keyof NoteFilterState, value?: string) {
     if (key === "tags" && value) {
       applyFilter({ tags: (filters.tags ?? []).filter((t) => t !== value) })
@@ -121,9 +261,10 @@ export function NoteFilters({ options }: NoteFiltersProps) {
   const fields = (
     <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <FilterField label="Educational Level" htmlFor="filter-education-level">
-        <SearchSelect
+        <FilterCombobox
           id="filter-education-level"
           placeholder="Any level"
+          searchPlaceholder="Search levels..."
           value={filters.educationLevel ?? ""}
           options={options.educationLevels}
           onChange={handleSingleChange("educationLevel")}
@@ -131,9 +272,10 @@ export function NoteFilters({ options }: NoteFiltersProps) {
       </FilterField>
 
       <FilterField label="Grade" htmlFor="filter-grade">
-        <SearchSelect
+        <FilterCombobox
           id="filter-grade"
           placeholder="Any grade"
+          searchPlaceholder="Search grades..."
           value={filters.grade ?? ""}
           options={options.grades}
           onChange={handleSingleChange("grade")}
@@ -141,9 +283,10 @@ export function NoteFilters({ options }: NoteFiltersProps) {
       </FilterField>
 
       <FilterField label="Subject" htmlFor="filter-subject">
-        <SearchSelect
+        <FilterCombobox
           id="filter-subject"
           placeholder="Any subject"
+          searchPlaceholder="Search subjects..."
           value={filters.subject ?? ""}
           options={options.subjects}
           onChange={handleSingleChange("subject")}
@@ -151,9 +294,10 @@ export function NoteFilters({ options }: NoteFiltersProps) {
       </FilterField>
 
       <FilterField label="Topic" htmlFor="filter-topic">
-        <SearchSelect
+        <FilterCombobox
           id="filter-topic"
           placeholder="Any topic"
+          searchPlaceholder="Search topics..."
           value={filters.topic ?? ""}
           options={options.topics}
           onChange={handleSingleChange("topic")}
@@ -161,9 +305,10 @@ export function NoteFilters({ options }: NoteFiltersProps) {
       </FilterField>
 
       <FilterField label="Academic Year" htmlFor="filter-academic-year">
-        <SearchSelect
+        <FilterCombobox
           id="filter-academic-year"
           placeholder="Any year"
+          searchPlaceholder="Search years..."
           value={filters.academicYear ?? ""}
           options={options.academicYears}
           onChange={handleSingleChange("academicYear")}
@@ -171,23 +316,13 @@ export function NoteFilters({ options }: NoteFiltersProps) {
       </FilterField>
 
       <FilterField label="Contributor" htmlFor="filter-contributor">
-        <SearchSelect
+        <FilterCombobox
           id="filter-contributor"
           placeholder="Any contributor"
+          searchPlaceholder="Search contributors..."
           value={filters.contributor ?? ""}
           options={options.contributors}
           onChange={handleSingleChange("contributor")}
-        />
-      </FilterField>
-
-      <FilterField label="Tags" htmlFor="filter-tags">
-        <SearchSelect
-          id="filter-tags"
-          placeholder="Any tag"
-          multiple
-          value={filters.tags ?? []}
-          options={options.tags}
-          onChange={handleTagsChange}
         />
       </FilterField>
     </div>
@@ -260,11 +395,11 @@ export function NoteFilters({ options }: NoteFiltersProps) {
               variant="secondary"
               className="gap-1 pr-1"
             >
-              {chip.label}
+              {slugToTitle(chip.label)}
               <button
                 type="button"
                 onClick={() => removeChip(chip.key, chip.value)}
-                className="rounded-sm p-0.5 hover:bg-muted-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="rounded-full p-0.5 hover:bg-muted-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <HugeiconsIcon
                   icon={Cancel01Icon}
