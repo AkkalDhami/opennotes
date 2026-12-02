@@ -36,20 +36,20 @@ const PODIUM_WASH: Record<PodiumRank, string> = {
 }
 
 const PODIUM_RING: Record<PodiumRank, string> = {
-  1: "ring-amber-500/70",
-  2: "ring-stone-500/70",
-  3: "ring-orange-500/70",
-  4: "ring-blue-500/70",
+  1: "ring-amber-500/70", // Gold
+  2: "ring-slate-400/70", // Silver
+  3: "ring-orange-700/70", // Bronze
+  4: "ring-violet-500/70",
   5: "ring-blue-500/70",
-  6: "ring-blue-500/70",
-  7: "ring-blue-500/70",
-  8: "ring-blue-500/70",
-  9: "ring-blue-500/70",
-  10: "ring-blue-500/70",
+  6: "ring-cyan-500/70",
+  7: "ring-emerald-500/70",
+  8: "ring-teal-500/70",
+  9: "ring-indigo-500/70",
+  10: "ring-rose-500/70",
 }
 
 function isPodiumRank(rank?: Rank): rank is PodiumRank {
-  return rank === 1 || rank === 2 || rank === 3
+  return rank != null && rank >= 1 && rank <= 10
 }
 
 export function TopContributorCard({
@@ -117,7 +117,7 @@ export function TopContributorCard({
             {podiumRank && (
               <div
                 className={cn(
-                  "font-heading absolute top-3 right-4 z-10 flex items-center gap-2 text-sm font-medium"
+                  "font-headingg absolute top-3 right-4 z-10 flex items-center gap-2 text-sm font-medium"
                 )}
               >
                 <div className="flex items-center gap-1.5">

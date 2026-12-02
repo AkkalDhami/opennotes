@@ -7,16 +7,22 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select"
 import { ContributorSort } from "@/lib/admin/queries"
 import { Route } from "next"
 
-const OPTIONS: { value: ContributorSort; label: string }[] = [
-  { value: "contributions", label: "Most Contributions" },
-  { value: "recent", label: "Recently Joined" },
-  { value: "name", label: "Name A-Z" },
-]
+const LABEL_MAP: Record<ContributorSort, string> = {
+  contributions: "Most Points",
+  "most-downloads": "Most Downloads",
+  "most-views": "Most Views",
+  "most-notes": "Most Notes",
+  "most-bookmarks": "Most Bookmarks",
+  recent: "Recently Joined",
+  name: "Name A-Z",
+  "name-desc": "Name Z-A",
+}
+
+const OPTIONS = Object.entries(LABEL_MAP) as [ContributorSort, string][]
 
 export function ContributorSortSelect() {
   const router = useRouter()
@@ -38,13 +44,16 @@ export function ContributorSortSelect() {
 
   return (
     <Select value={current} onValueChange={handleChange}>
-      <SelectTrigger aria-label="Sort contributors" className="w-47.5">
-        <SelectValue placeholder="Sort by" />
+      <SelectTrigger aria-label="Sort contributors" className="w-52">
+        <span className="truncate">
+          <span className="text-muted-foreground">Sort by: </span>
+          {LABEL_MAP[current] ?? "Most Points"}
+        </span>
       </SelectTrigger>
       <SelectContent>
-        {OPTIONS.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            {opt.label}
+        {OPTIONS.map(([value, label]) => (
+          <SelectItem key={value} value={value}>
+            {label}
           </SelectItem>
         ))}
       </SelectContent>
