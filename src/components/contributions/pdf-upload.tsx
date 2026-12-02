@@ -2,12 +2,9 @@
 
 import { useCallback, useRef, useState } from "react"
 
-// NOTE: verify these exact icon names against your installed `hugeicons-react`
-// version — names occasionally change between releases. Swap for whatever
-// PDF / upload / trash icons exist in your package.
 import {
   Cancel01Icon,
-  FileValidationIcon,
+  Pdf01Icon,
   PdfIcon,
   Upload04Icon,
 } from "@hugeicons/core-free-icons"
@@ -122,12 +119,12 @@ export function PdfUpload({
           onDragLeave={() => setIsDragActive(false)}
           onDrop={handleDrop}
           className={cn(
-            "flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-border bg-muted/30 px-6 py-10 text-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-border bg-muted/30 px-6 py-10 text-center transition-colors hover:border-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             isDragActive && "border-primary bg-accent",
             disabled && "pointer-events-none opacity-60"
           )}
         >
-          <div className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-foreground">
             <HugeiconsIcon
               icon={PdfIcon}
               strokeWidth={2}
@@ -137,7 +134,7 @@ export function PdfUpload({
           </div>
 
           <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">
+            <p className="font-medium text-foreground">
               Drag &amp; drop your PDF here
             </p>
             <p className="text-sm text-muted-foreground">or</p>
@@ -162,7 +159,7 @@ export function PdfUpload({
             Choose PDF
           </Button>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             PDF only · Maximum {MAX_NOTE_FILE_SIZE_LABEL}
           </p>
         </div>
@@ -170,9 +167,9 @@ export function PdfUpload({
 
       {file && (
         <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
             <HugeiconsIcon
-              icon={FileValidationIcon}
+              icon={Pdf01Icon}
               strokeWidth={2}
               className="size-5"
               aria-hidden="true"
