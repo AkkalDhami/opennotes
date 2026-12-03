@@ -3,12 +3,9 @@ import "server-only"
 import { and, eq, gte, lt, sql } from "drizzle-orm"
 import { db, notes } from "@/db"
 import { CONTRIBUTOR_SCORE } from "@/constants/badge.constants"
+import type { ContributorChartMonth } from "@/types/contributor"
 
-export interface ContributorChartMonth {
-  month: string
-  publishedNotes: number
-  contributionPoints: number
-}
+export type { ContributorChartMonth } from "@/types/contributor"
 
 export async function getContributorChartData(
   contributorId: string,

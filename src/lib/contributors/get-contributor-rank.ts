@@ -1,9 +1,8 @@
 import "server-only"
 
-import { db, notes, users } from "@/db"
-import { eq, sql } from "drizzle-orm"
-import { getContributorBookmarkCount } from "../user/bookmarks"
-import { calculateScore } from "./scoring"
+import { bookmarks, db, notes } from "@/db"
+import { asc, eq, sql } from "drizzle-orm"
+import { CONTRIBUTOR_SCORE } from "@/constants/badge.constants"
 
 export interface ContributorRank {
   contributorId: string
@@ -15,117 +14,118 @@ export interface ContributorRank {
   bookmarks: number
 }
 
+export interface ContributorLeaderboardEntry extends ContributorRank {
+  earliestAchievement: Date | null
+}
+
+function rankedContributorsSubquery() {
+  const bookmarkCounts = db
+    .select({
+      contributorId: notes.contributorId,
+      bookmarks: sql<number>`count(${bookmarks.noteId})::int`.as("bookmarks"),
+    })
+    .from(bookmarks)
+    .innerJoin(notes, eq(bookmarks.noteId, notes.id))
+    .where(eq(notes.status, "PUBLISHED"))
+    .groupBy(notes.contributorId)
+    .as("bookmark_counts")
+
+  const bookmarkCount = sql<number>`coalesce(${bookmarkCounts.bookmarks}, 0)::int`
+
+  const contributorScores = db
+    .select({
+      contributorId: notes.contributorId,
+      publishedNotes: sql<number>`count(distinct ${notes.id})::int`.as(
+        "published_notes"
+      ),
+      downloads: sql<number>`coalesce(sum(${notes.downloadCount}), 0)::int`.as(
+        "downloads"
+      ),
+      views: sql<number>`coalesce(sum(${notes.viewCount}), 0)::int`.as("views"),
+      bookmarks: bookmarkCount.as("bookmarks"),
+      earliestAchievement: sql<Date>`min(${notes.publishedAt})`.as(
+        "earliest_achievement"
+      ),
+      score: sql<number>`round(
+        count(distinct ${notes.id}) * ${CONTRIBUTOR_SCORE.PUBLISHED_NOTE}::numeric
+        + coalesce(sum(${notes.downloadCount}), 0) * ${CONTRIBUTOR_SCORE.DOWNLOAD}::numeric
+        + coalesce(sum(${notes.viewCount}), 0) * ${CONTRIBUTOR_SCORE.VIEW}::numeric
+        + ${bookmarkCount} * ${CONTRIBUTOR_SCORE.BOOKMARK}::numeric
+      )`.as("score"),
+    })
+    .from(notes)
+    .leftJoin(
+      bookmarkCounts,
+      eq(notes.contributorId, bookmarkCounts.contributorId)
+    )
+    .where(eq(notes.status, "PUBLISHED"))
+    .groupBy(notes.contributorId, bookmarkCounts.bookmarks)
+    .as("contributor_scores")
+
+  return db
+    .select({
+      contributorId: contributorScores.contributorId,
+      rank: sql<number>`row_number() over (
+        order by ${contributorScores.score} desc,
+          ${contributorScores.downloads} desc,
+          ${contributorScores.bookmarks} desc,
+          ${contributorScores.views} desc,
+          ${contributorScores.publishedNotes} desc,
+          ${contributorScores.earliestAchievement} asc,
+          ${contributorScores.contributorId} asc
+      )`.as("rank"),
+      publishedNotes: contributorScores.publishedNotes,
+      downloads: contributorScores.downloads,
+      views: contributorScores.views,
+      bookmarks: contributorScores.bookmarks,
+      earliestAchievement: contributorScores.earliestAchievement,
+      score: contributorScores.score,
+    })
+    .from(contributorScores)
+    .as("ranked_contributors")
+}
+
+export async function getContributorLeaderboard(
+  limit = 50
+): Promise<ContributorLeaderboardEntry[]> {
+  const ranked = rankedContributorsSubquery()
+  const rows = await db
+    .select()
+    .from(ranked)
+    .orderBy(asc(ranked.rank))
+    .limit(limit)
+
+  return rows.map((row) => ({
+    contributorId: row.contributorId,
+    rank: Number(row.rank),
+    score: Number(row.score),
+    publishedNotes: Number(row.publishedNotes),
+    downloads: Number(row.downloads),
+    views: Number(row.views),
+    bookmarks: Number(row.bookmarks),
+    earliestAchievement: row.earliestAchievement,
+  }))
+}
+
 export async function getContributorRank(
   contributorId: string
 ): Promise<ContributorRank | null> {
-  const rows = await db
-    .select({
-      contributorId: users.id,
+  const ranked = rankedContributorsSubquery()
+  const [row] = await db
+    .select()
+    .from(ranked)
+    .where(eq(ranked.contributorId, contributorId))
+    .limit(1)
 
-      publishedNotes: sql<number>`
-        COUNT(DISTINCT ${notes.id})::int
-      `,
-
-      downloads: sql<number>`
-        COALESCE(SUM(${notes.downloadCount}), 0)::int
-      `,
-
-      views: sql<number>`
-        COALESCE(SUM(${notes.viewCount}), 0)::int
-      `,
-
-      earliestAchievement: sql<Date>`
-        MIN(${notes.publishedAt})
-      `,
-    })
-    .from(users)
-    .innerJoin(notes, eq(notes.contributorId, users.id))
-    .where(eq(notes.status, "PUBLISHED"))
-    .groupBy(users.id)
-
-  const contributors = await Promise.all(
-    rows.map(async (row) => {
-      const publishedNotes = Number(row.publishedNotes)
-      const downloads = Number(row.downloads)
-      const views = Number(row.views)
-
-      const bookmarks = await getContributorBookmarkCount(row.contributorId)
-
-      const score = calculateScore({
-        publishedNotes,
-        downloads,
-        views,
-        bookmarks,
-      })
-
-      return {
-        contributorId: row.contributorId,
-        publishedNotes,
-        downloads,
-        views,
-        bookmarks,
-        earliestAchievement: row.earliestAchievement,
-        score,
-      }
-    })
-  )
-
-  contributors.sort((a, b) => {
-    // 1. Score
-    if (b.score !== a.score) {
-      return b.score - a.score
-    }
-
-    // 2. Downloads
-    if (b.downloads !== a.downloads) {
-      return b.downloads - a.downloads
-    }
-
-    // 3. Bookmarks
-    if (b.bookmarks !== a.bookmarks) {
-      return b.bookmarks - a.bookmarks
-    }
-
-    // 4. Views
-    if (b.views !== a.views) {
-      return b.views - a.views
-    }
-
-    // 5. Published notes
-    if (b.publishedNotes !== a.publishedNotes) {
-      return b.publishedNotes - a.publishedNotes
-    }
-
-    // 6. Earlier achievement
-    const achievementDifference =
-      (a.earliestAchievement?.getTime() ?? Infinity) -
-      (b.earliestAchievement?.getTime() ?? Infinity)
-
-    if (achievementDifference !== 0) {
-      return achievementDifference
-    }
-
-    // 7. Deterministic fallback
-    return a.contributorId.localeCompare(b.contributorId)
-  })
-
-  const index = contributors.findIndex(
-    (contributor) => contributor.contributorId === contributorId
-  )
-
-  if (index === -1) {
-    return null
-  }
-
-  const contributor = contributors[index]
+  if (!row) return null
 
   return {
-    contributorId: contributor.contributorId,
-    rank: index + 1,
-    score: contributor.score,
-    publishedNotes: contributor.publishedNotes,
-    downloads: contributor.downloads,
-    views: contributor.views,
-    bookmarks: contributor.bookmarks,
+    contributorId: row.contributorId,
+    rank: Number(row.rank),
+    score: Number(row.score),
+    publishedNotes: Number(row.publishedNotes),
+    downloads: Number(row.downloads),
+    views: Number(row.views),
+    bookmarks: Number(row.bookmarks),
   }
 }

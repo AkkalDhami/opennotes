@@ -36,10 +36,15 @@ import {
   type ContributorProfileFormValues,
   type SocialPlatform,
 } from "@/validations/contributor"
-import { saveContributorProfile } from "@/lib/contributors/contributor-actions"
+import {
+  saveContributorProfile,
+  type SaveContributorProfileResult,
+} from "@/lib/contributors/contributor-actions"
 
 import {
   Add01Icon,
+  BriefcaseIcon,
+  Building02Icon,
   Delete02Icon,
   Facebook02Icon,
   GithubIcon,
@@ -48,8 +53,27 @@ import {
   Linkedin02Icon,
   Loading03Icon,
   NewTwitterIcon,
+  SchoolIcon,
+  UniversityIcon,
+  UserGroupIcon,
+  UserIcon,
   YoutubeIcon,
 } from "@hugeicons/core-free-icons"
+
+const CONTRIBUTOR_TYPE_ICON = {
+  STUDENT: UserIcon,
+  TEACHER: UserGroupIcon,
+  PROFESSIONAL: BriefcaseIcon,
+  ORGANIZATION: Building02Icon,
+  INDEPENDENT: UserIcon,
+} satisfies Record<ContributorProfileFormValues["type"], unknown>
+
+const INSTITUTION_TYPE_OPTIONS = [
+  { value: "SCHOOL", label: "School", icon: SchoolIcon },
+  { value: "COLLEGE", label: "College", icon: Building02Icon },
+  { value: "UNIVERSITY", label: "University", icon: UniversityIcon },
+  { value: "OTHER", label: "Other", icon: Building02Icon },
+] as const
 
 const PLATFORM_ICON = {
   WEBSITE: Globe02Icon,
@@ -83,6 +107,12 @@ interface ContributorProfileFormProps {
   /** Onboarding only: lets people finish later from the dashboard. */
   skipHref?: Route
   onSuccess?: () => void
+  onSave?: (
+    values: ContributorProfileFormValues
+  ) => Promise<SaveContributorProfileResult>
+  cancelAction?: React.ReactNode
+  allowPristineSubmit?: boolean
+  submitLabel?: string
 }
 
 export function ContributorProfileForm({
@@ -91,6 +121,10 @@ export function ContributorProfileForm({
   redirectTo = "/dashboard" as Route,
   skipHref = "/dashboard" as Route,
   onSuccess,
+  onSave,
+  cancelAction,
+  allowPristineSubmit = false,
+  submitLabel,
 }: ContributorProfileFormProps) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
@@ -127,7 +161,9 @@ export function ContributorProfileForm({
     setSaved(false)
 
     startTransition(async () => {
-      const result = await saveContributorProfile(values)
+      const result = onSave
+        ? await onSave(values)
+        : await saveContributorProfile(values)
 
       if (!result.ok) {
         setServerError(result.error)
@@ -152,13 +188,14 @@ export function ContributorProfileForm({
   }
 
   const submitDisabled =
-    isPending || (mode === "settings" && !form.formState.isDirty)
+    isPending ||
+    (mode === "settings" && !allowPristineSubmit && !form.formState.isDirty)
 
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
       noValidate
-      className="flex w-full max-w-2xl flex-col gap-10"
+      className="flex w-full max-w-3xl flex-col gap-10"
     >
       {/* About you */}
       <FieldSet>
@@ -176,12 +213,34 @@ export function ContributorProfileForm({
                     aria-invalid={fieldState.invalid}
                     className="w-full sm:w-72"
                   >
-                    <SelectValue placeholder="Choose one" />
+                    <SelectValue placeholder="Choose one">
+                      <span className="flex items-center gap-2">
+                        <HugeiconsIcon
+                          icon={CONTRIBUTOR_TYPE_ICON[field.value]}
+                          size={16}
+                          color="currentColor"
+                          strokeWidth={2}
+                        />
+                        {
+                          CONTRIBUTOR_TYPE_OPTIONS.find(
+                            (option) => option.value === field.value
+                          )?.label
+                        }
+                      </span>
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {CONTRIBUTOR_TYPE_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
+                    {CONTRIBUTOR_TYPE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        <span className="flex items-center gap-2">
+                          <HugeiconsIcon
+                            icon={CONTRIBUTOR_TYPE_ICON[option.value]}
+                            size={16}
+                            color="currentColor"
+                            strokeWidth={2}
+                          />
+                          {option.label}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -208,6 +267,7 @@ export function ContributorProfileForm({
                   rows={4}
                   maxLength={BIO_MAX}
                   aria-invalid={fieldState.invalid}
+                  className="resize-none"
                   placeholder="Sharing computer science notes with students everywhere."
                 />
                 <FieldDescription>
@@ -225,7 +285,6 @@ export function ContributorProfileForm({
         </FieldGroup>
       </FieldSet>
 
-      {/* Academic or professional details */}
       {(showInstitution || showDesignation) && (
         <FieldSet>
           <FieldLegend>
@@ -243,33 +302,63 @@ export function ContributorProfileForm({
                 <Controller
                   name="institutionType"
                   control={form.control}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="institutionType">
-                        Institution type
-                      </FieldLabel>
-                      <Select
-                        value={field.value || undefined}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger
-                          id="institutionType"
-                          aria-invalid={fieldState.invalid}
+                  render={({ field, fieldState }) => {
+                    const selectedOption = INSTITUTION_TYPE_OPTIONS.find(
+                      (option) => option.value === field.value
+                    )
+
+                    return (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="institutionType">
+                          Institution type
+                        </FieldLabel>
+                        <Select
+                          value={field.value || undefined}
+                          onValueChange={field.onChange}
                         >
-                          <SelectValue placeholder="Select institution type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="SCHOOL">School</SelectItem>
-                          <SelectItem value="COLLEGE">College</SelectItem>
-                          <SelectItem value="UNIVERSITY">University</SelectItem>
-                          <SelectItem value="OTHER">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
-                      )}
-                    </Field>
-                  )}
+                          <SelectTrigger
+                            id="institutionType"
+                            aria-invalid={fieldState.invalid}
+                          >
+                            <SelectValue placeholder="Select institution type">
+                              {selectedOption && (
+                                <span className="flex items-center gap-2">
+                                  <HugeiconsIcon
+                                    icon={selectedOption.icon}
+                                    size={16}
+                                    color="currentColor"
+                                    strokeWidth={2}
+                                  />
+                                  {selectedOption.label}
+                                </span>
+                              )}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {INSTITUTION_TYPE_OPTIONS.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <HugeiconsIcon
+                                    icon={option.icon}
+                                    size={16}
+                                    color="currentColor"
+                                    strokeWidth={2}
+                                  />
+                                  {option.label}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {fieldState.invalid && (
+                          <FieldError errors={[fieldState.error]} />
+                        )}
+                      </Field>
+                    )
+                  }}
                 />
               </div>
             )}
@@ -303,14 +392,13 @@ export function ContributorProfileForm({
         </FieldSet>
       )}
 
-      {/* Social links */}
       <FieldSet>
         <FieldLegend>Social links</FieldLegend>
         <FieldDescription>
           Optional. Only https links to the matching site are accepted.
         </FieldDescription>
 
-        <FieldGroup>
+        <FieldGroup className="gap-3">
           {fields.map((item, index) => {
             const platform = socialLinkValues[index]?.platform ?? "WEBSITE"
             return (
@@ -447,7 +535,6 @@ export function ContributorProfileForm({
         </FieldGroup>
       </FieldSet>
 
-      {/* Feedback + actions */}
       <div className="flex flex-col gap-4">
         {serverError && (
           <p role="alert" className="text-sm text-destructive">
@@ -461,6 +548,7 @@ export function ContributorProfileForm({
         )}
 
         <div className="flex flex-wrap items-center gap-3">
+          {cancelAction}
           <Button type="submit" size="lg" disabled={submitDisabled}>
             {isPending && (
               <HugeiconsIcon
@@ -471,7 +559,8 @@ export function ContributorProfileForm({
                 className="animate-spin motion-reduce:animate-none"
               />
             )}
-            {mode === "onboarding" ? "Save and continue" : "Save changes"}
+            {submitLabel ??
+              (mode === "onboarding" ? "Save and continue" : "Save changes")}
           </Button>
 
           {mode === "onboarding" && (
@@ -488,7 +577,6 @@ export function ContributorProfileForm({
   )
 }
 
-/** Small helper so the plain text inputs share one Field + error pattern. */
 function TextField({
   form,
   name,

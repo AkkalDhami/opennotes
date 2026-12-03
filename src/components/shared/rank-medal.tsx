@@ -1,6 +1,6 @@
 "use client"
 
-import { motion, type Variants } from "motion/react"
+import { motion, useReducedMotion, type Variants } from "motion/react"
 import { useId } from "react"
 
 export type Rank = number
@@ -153,6 +153,7 @@ function PodiumIcon({
 }: IconProps) {
   const tone = PODIUM_TONES[rank as PodiumRank]
   const id = useId()
+  const shouldReduceMotion = useReducedMotion()
 
   const gradId = `${id}-face`
   const ringId = `${id}-ring`
@@ -167,10 +168,17 @@ function PodiumIcon({
       className={className}
       custom={delay}
       variants={iconVariants}
-      initial="hidden"
+      initial={shouldReduceMotion ? false : "hidden"}
       animate="visible"
-      whileHover={{ scale: 1, y: 0, rotate: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 16 }}
+      whileHover={
+        shouldReduceMotion
+          ? undefined
+          : {
+              scale: 1.03,
+              y: -2,
+              transition: { type: "spring", stiffness: 300, damping: 18 },
+            }
+      }
       style={{ filter: `drop-shadow(0 10px 20px ${tone.glow})` }}
     >
       <defs>
@@ -264,7 +272,7 @@ function PodiumIcon({
           opacity="0.35"
           transform="rotate(24 0 0)"
           initial={{ x: -60 }}
-          animate={{ x: 220 }}
+          animate={shouldReduceMotion ? { x: -60 } : { x: 220 }}
           transition={{
             duration: 1.3,
             ease: "easeInOut",
@@ -280,6 +288,7 @@ function PodiumIcon({
 
 function BadgeIcon({ rank, size = 120, delay = 0, className = "" }: IconProps) {
   const tone = BADGE_TONE
+  const shouldReduceMotion = useReducedMotion()
   const gradId = `badge-face-${rank}`
   const ringId = `badge-ring-${rank}`
 
@@ -291,10 +300,17 @@ function BadgeIcon({ rank, size = 120, delay = 0, className = "" }: IconProps) {
       className={className}
       custom={delay}
       variants={iconVariants}
-      initial="hidden"
+      initial={shouldReduceMotion ? false : "hidden"}
       animate="visible"
-      whileHover={{ scale: 1.08, y: -4 }}
-      transition={{ type: "spring", stiffness: 320, damping: 18 }}
+      whileHover={
+        shouldReduceMotion
+          ? undefined
+          : {
+              scale: 1.05,
+              y: -3,
+              transition: { type: "spring", stiffness: 320, damping: 18 },
+            }
+      }
       style={{ filter: `drop-shadow(0 6px 12px ${tone.glow})` }}
     >
       <defs>
@@ -372,6 +388,7 @@ export function RankMedal({
 }: RankMedalWithRankProps) {
   const podium = isPodium(rank)
   const resolvedSize = size ?? (podium ? 176 : 120)
+  const shouldReduceMotion = useReducedMotion()
 
   return (
     <div className="inline-flex flex-col items-center gap-3">
@@ -394,7 +411,7 @@ export function RankMedal({
         <motion.span
           custom={delay}
           variants={labelVariants}
-          initial="hidden"
+          initial={shouldReduceMotion ? false : "hidden"}
           animate="visible"
           className={`font-medium tracking-wide text-neutral-500 ${podium ? "text-sm" : "text-xs"}`}
         >

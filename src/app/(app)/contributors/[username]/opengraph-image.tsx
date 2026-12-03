@@ -29,7 +29,6 @@ export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
     .select({
       name: users.name,
       username: users.username,
-      bio: users.bio,
       avatarUrl: users.avatarUrl,
     })
     .from(users)
@@ -64,11 +63,6 @@ export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
       .join("")
       .slice(0, 2)
       .toUpperCase() ?? "?"
-
-  const bio =
-    contributor.bio && contributor.bio.length > 140
-      ? `${contributor.bio.slice(0, 140)}…`
-      : contributor.bio
 
   return new ImageResponse(
     <div
@@ -263,21 +257,6 @@ export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
             >
               @{contributor.username}
             </div>
-
-            {bio && (
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 21,
-                  lineHeight: 1.4,
-                  color: "#4b5563",
-                  marginTop: 20,
-                  maxWidth: 620,
-                }}
-              >
-                {bio}
-              </div>
-            )}
           </div>
 
           {/* Right decorative note card */}
@@ -298,7 +277,6 @@ export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
               transform: "rotate(4deg)",
             }}
           >
-            {/* Fake document icon */}
             <div
               style={{
                 width: 45,

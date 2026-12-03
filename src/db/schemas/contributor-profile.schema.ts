@@ -11,7 +11,7 @@ import {
 
 import { users } from "./user.schema"
 import { timestamps } from "./schema.helper"
-import { SocialPlatform } from "@/validations/contributor"
+import type { SocialPlatform } from "@/validations/contributor"
 
 export const CONTRIBUTOR_TYPES = [
   "STUDENT",
