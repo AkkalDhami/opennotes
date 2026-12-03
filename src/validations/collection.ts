@@ -117,12 +117,13 @@ export const CollectionsSortSchema = z
   .default("position")
 export type CollectionsSort = z.infer<typeof CollectionsSortSchema>
 
-export const AddNoteToCollectionsSchema = z.object({
+export const UpdateNoteCollectionsSchema = z.object({
   noteId: z.uuid(),
-  collectionIds: z.array(z.uuid()).min(1, "Select at least one collection"),
+  // An empty selection is valid: it removes the note from every collection.
+  collectionIds: z.array(z.uuid()).max(100),
 })
-export type AddNoteToCollectionsInput = z.infer<
-  typeof AddNoteToCollectionsSchema
+export type UpdateNoteCollectionsInput = z.infer<
+  typeof UpdateNoteCollectionsSchema
 >
 
 export const CollectionPickerDataSchema = z.object({

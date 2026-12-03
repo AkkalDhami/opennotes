@@ -15,6 +15,7 @@ import { useModal } from "@/hooks/use-modal-store"
 import type { CollectionChildSummary } from "@/lib/user/collection-queries"
 import { formatCompactNumber } from "@/utils/format"
 import { CollectionActionsMenu } from "./collection-actions-menu"
+import { CollectionCard } from "./collection-card"
 
 /**
  * Subcollections on a collection's own page.
@@ -116,5 +117,24 @@ export function CollectionChildList({
         )
       })}
     </ul>
+  )
+}
+
+export function CollectionChildGrid({
+  items,
+}: {
+  items: CollectionChildSummary[]
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      {items.map((child, index) => (
+        <CollectionCard
+          key={child.id}
+          collection={child}
+          index={index}
+          siblingCount={items.length}
+        />
+      ))}
+    </div>
   )
 }

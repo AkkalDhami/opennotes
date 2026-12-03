@@ -13,11 +13,19 @@ import { cn } from "@/lib/utils"
 import { useModal } from "@/hooks/use-modal-store"
 import { formatCompactNumber } from "@/utils/format"
 import { CollectionActionsMenu } from "./collection-actions-menu"
-import { CollectionTreeNode } from "@/lib/user/collection-queries"
+import {
+  CollectionChildSummary,
+  CollectionTreeNode,
+} from "@/lib/user/collection-queries"
 import type { DragConnectorRef } from "./collection-dnd"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface CollectionCardProps {
-  collection: CollectionTreeNode
+  collection: CollectionTreeNode | CollectionChildSummary
   /** Position within the sibling group, for the menu's Move up / Move down. */
   index: number
   /** How many collections share this card's parent. */
@@ -42,7 +50,10 @@ export function CollectionCard({
   const { open } = useModal()
 
   const isPublic = collection.visibility === "PUBLIC"
-  const childCount = collection.children.length
+  const childCount =
+    "children" in collection
+      ? collection.children.length
+      : collection.childCount
 
   return (
     <article
@@ -55,13 +66,6 @@ export function CollectionCard({
         className
       )}
     >
-      {/*
-        One stretched button instead of two links around the content: the card
-        opens a details dialog now, and a single hit target means the grip and
-        the actions menu are the only other things that can be clicked. It sits
-        below the content, which is pointer-events-none, so clicks anywhere that
-        isn't a control land here.
-      */}
       <button
         type="button"
         onClick={() =>
@@ -77,9 +81,6 @@ export function CollectionCard({
       <div className="pointer-events-none relative z-10 flex-1 p-4">
         <div className="flex items-start justify-between gap-2">
           <span className="relative shrink-0">
-            {/* A hairline square offset behind the tile, only when something is
-                nested inside — the card says "there's more under here" before
-                you read the count. */}
             {childCount > 0 && (
               <span
                 aria-hidden
@@ -98,9 +99,6 @@ export function CollectionCard({
 
           <div className="pointer-events-auto relative z-20 -mt-1 -mr-1 flex shrink-0 items-center">
             {dragHandleRef ? (
-              // Not a button — a drag handle has no keyboard equivalent, so it
-              // is hidden from assistive tech and Move up / Move down in the
-              // actions menu is the accessible path.
               <span
                 ref={dragHandleRef}
                 aria-hidden
@@ -124,20 +122,18 @@ export function CollectionCard({
           </div>
         </div>
 
-        <h3 className="mt-3.5 truncate text-[15px] leading-snug font-medium tracking-tight">
+        <h3 className="mt-3.5 truncate leading-snug font-medium tracking-tight">
           {collection.name}
         </h3>
 
         {collection.description ? (
-          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
             {collection.description}
           </p>
         ) : null}
       </div>
 
-      {/* Spec line: the same hairline-and-numbers treatment the details dialog
-          uses, so a card and its dialog read as one object. */}
-      <div className="pointer-events-none relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+      <div className="relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-1.5 truncate tabular-nums">
           <span className="font-medium text-foreground">
             {formatCompactNumber(collection.stats.noteCount)}
@@ -149,25 +145,25 @@ export function CollectionCard({
                 ·
               </span>
               <span className="font-medium text-foreground">{childCount}</span>
-              inside
+              subcollection{childCount > 1 ? "s" : ""}
             </>
           )}
         </span>
 
-        <span
-          className="flex shrink-0 items-center gap-1"
-          title={isPublic ? "Public collection" : "Private collection"}
-        >
-          <HugeiconsIcon
-            icon={isPublic ? Globe02Icon : IncognitoIcon}
-            size={13}
-            color="currentColor"
-            strokeWidth={2}
-          />
-          <span className="sr-only sm:not-sr-only">
-            {isPublic ? "Public" : "Private"}
-          </span>
-        </span>
+        <Tooltip>
+          <TooltipTrigger>
+            <HugeiconsIcon
+              icon={isPublic ? Globe02Icon : IncognitoIcon}
+              size={13}
+              color="currentColor"
+              strokeWidth={2}
+              className="size-4"
+            />
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{isPublic ? "Public collection" : "Private collection"}</p>
+          </TooltipContent>
+        </Tooltip>
       </div>
     </article>
   )

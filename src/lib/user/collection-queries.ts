@@ -1,4 +1,5 @@
 import "server-only"
+import { cache } from "react"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 
 import { db, users } from "@/db"
@@ -44,7 +45,8 @@ async function getOwnerCollectionsFlat(ownerId: string) {
  * they're called something else.
  */
 async function getStatsForCollections(
-  collectionIds: string[]
+  collectionIds: string[],
+  options: { publishedOnly?: boolean } = {}
 ): Promise<Map<string, CollectionStats>> {
   const map = new Map<string, CollectionStats>()
   if (collectionIds.length === 0) return map
@@ -58,7 +60,12 @@ async function getStatsForCollections(
     })
     .from(collectionNotes)
     .innerJoin(notes, eq(notes.id, collectionNotes.noteId))
-    .where(inArray(collectionNotes.collectionId, collectionIds))
+    .where(
+      and(
+        inArray(collectionNotes.collectionId, collectionIds),
+        options.publishedOnly ? eq(notes.status, "PUBLISHED") : undefined
+      )
+    )
     .groupBy(collectionNotes.collectionId)
 
   for (const row of rows) {
@@ -511,58 +518,58 @@ export type PublicCollectionOwner = {
  * Returns null for private collections, which the page turns into a 404 rather
  * than a 403 — we don't want to confirm that a private collection exists.
  */
-export async function getPublicCollectionByShareSlug(
-  param: string
-): Promise<CollectionRecord | null> {
-  const { slug, idPrefix } = parseCollectionShareSlug(param)
+export const getPublicCollectionByShareSlug = cache(
+  async (param: string): Promise<CollectionRecord | null> => {
+    const { slug, idPrefix } = parseCollectionShareSlug(param)
 
-  if (idPrefix) {
-    const rows = await db
+    if (idPrefix) {
+      const rows = await db
+        .select()
+        .from(collections)
+        .where(
+          and(
+            eq(collections.visibility, "PUBLIC"),
+            sql`${collections.id}::text like ${`${idPrefix}%`}`
+          )
+        )
+        .limit(2)
+
+      const match =
+        rows.find((row) => row.slug === slug) ??
+        (rows.length === 1 ? rows[0] : null)
+
+      if (match) return match
+    }
+
+    const [bare] = await db
       .select()
       .from(collections)
       .where(
-        and(
-          eq(collections.visibility, "PUBLIC"),
-          sql`${collections.id}::text like ${`${idPrefix}%`}`
-        )
+        and(eq(collections.visibility, "PUBLIC"), eq(collections.slug, param))
       )
-      .limit(2)
+      .orderBy(collections.createdAt)
+      .limit(1)
 
-    const match =
-      rows.find((row) => row.slug === slug) ??
-      (rows.length === 1 ? rows[0] : null)
-
-    if (match) return match
+    return bare ?? null
   }
+)
 
-  const [bare] = await db
-    .select()
-    .from(collections)
-    .where(
-      and(eq(collections.visibility, "PUBLIC"), eq(collections.slug, param))
-    )
-    .orderBy(collections.createdAt)
-    .limit(1)
+export const getPublicCollectionOwner = cache(
+  async (ownerId: string): Promise<PublicCollectionOwner | null> => {
+    const [row] = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+      })
+      .from(users)
+      .where(eq(users.id, ownerId))
+      .limit(1)
 
-  return bare ?? null
-}
-
-export async function getPublicCollectionOwner(
-  ownerId: string
-): Promise<PublicCollectionOwner | null> {
-  const [row] = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-    })
-    .from(users)
-    .where(eq(users.id, ownerId))
-    .limit(1)
-
-  return row ?? null
-}
+    return row ?? null
+  }
+)
 
 /** Public subcollections only — a private child stays hidden on a public page. */
 export async function getPublicChildCollections(parentId: string) {
@@ -577,7 +584,12 @@ export async function getPublicChildCollections(parentId: string) {
     )
     .orderBy(collections.position)
 
-  const statsMap = await getStatsForCollections(flat.map((c) => c.id))
+  const statsMap = await getStatsForCollections(
+    flat.map((c) => c.id),
+    {
+      publishedOnly: true,
+    }
+  )
   return flat.map((c) => ({ ...c, stats: statsMap.get(c.id) ?? EMPTY_STATS }))
 }
 

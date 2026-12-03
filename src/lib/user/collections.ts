@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
 import { getCurrentUser } from "@/lib/auth/get-current-user"
@@ -36,6 +36,12 @@ import {
   type CollectionRecord,
   type CollectionTreeNode,
 } from "./collection-queries"
+import {
+  assertStorageLimitTx,
+  getNewPrivateStorageBytesTx,
+  lockUserStorage,
+  StorageLimitError,
+} from "./storage"
 
 export type ActionResult<T = undefined> =
   { ok: true; data: T } | { ok: false; error: string }
@@ -150,6 +156,9 @@ async function nextSiblingPosition(ownerId: string, parentId: string | null) {
 }
 
 export async function revalidateCollectionPaths(slug?: string) {
+  // The sidebar and mobile drawer read storage in this layout. Invalidate it
+  // alongside collection pages so membership changes update the meter too.
+  revalidatePath("/profile", "layout")
   revalidatePath("/profile/collections")
   revalidatePath("/profile/saved-collections")
   if (slug) revalidatePath(`/profile/collections/${slug}`)
@@ -333,23 +342,64 @@ export async function updateCollection(
     }
   }
 
-  await db
-    .update(collections)
-    .set({
-      name: parsed.data.name,
-      slug: nextSlug,
-      description: parsed.data.description || null,
-      // `visibility` was parsed and then dropped, so the edit dialog's Public /
-      // Private radio never persisted: a collection could not be made public,
-      // which in turn meant Share never appeared for it. Left off entirely when
-      // absent, so a caller that omits it doesn't reset the collection to
-      // private by accident.
-      ...(parsed.data.visibility
-        ? { visibility: parsed.data.visibility }
-        : null),
-      updatedAt: new Date(),
+  try {
+    await db.transaction(async (tx) => {
+      await lockUserStorage(tx, user.id)
+      const [currentCollection] = await tx
+        .select({ visibility: collections.visibility })
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collection.id),
+            eq(collections.ownerId, user.id)
+          )
+        )
+        .limit(1)
+        .for("update")
+
+      if (!currentCollection) throw new Error("Collection not found")
+
+      if (
+        currentCollection.visibility !== "PRIVATE" &&
+        parsed.data.visibility === "PRIVATE"
+      ) {
+        const memberships = await tx
+          .select({ noteId: collectionNotes.noteId })
+          .from(collectionNotes)
+          .where(eq(collectionNotes.collectionId, collection.id))
+
+        const additionalBytes = await getNewPrivateStorageBytesTx(
+          tx,
+          user.id,
+          memberships.map((membership) => membership.noteId)
+        )
+        await assertStorageLimitTx(tx, user.id, additionalBytes)
+      }
+
+      await tx
+        .update(collections)
+        .set({
+          name: parsed.data.name,
+          slug: nextSlug,
+          description: parsed.data.description || null,
+          // `visibility` was parsed and then dropped, so the edit dialog's Public /
+          // Private radio never persisted: a collection could not be made public,
+          // which in turn meant Share never appeared for it. Left off entirely when
+          // absent, so a caller that omits it doesn't reset the collection to
+          // private by accident.
+          ...(parsed.data.visibility
+            ? { visibility: parsed.data.visibility }
+            : null),
+          updatedAt: new Date(),
+        })
+        .where(eq(collections.id, collection.id))
     })
-    .where(eq(collections.id, collection.id))
+  } catch (error) {
+    if (error instanceof StorageLimitError) {
+      return { ok: false, error: error.message }
+    }
+    throw error
+  }
 
   revalidateCollectionPaths(collection.slug)
   if (nextSlug !== collection.slug) {
@@ -408,18 +458,88 @@ export async function addNotesToCollection(input: {
   )
   if (error || !collection) return { ok: false, error: error ?? "Not found" }
 
-  await db
-    .insert(collectionNotes)
-    .values(
-      parsed.data.noteIds.map((noteId) => ({
-        collectionId: collection.id,
-        noteId,
-      }))
-    )
-    .onConflictDoNothing() // a note can't be added twice to the same collection
+  const noteIds = [...new Set(parsed.data.noteIds)]
 
-  revalidateCollectionPaths(collection.slug)
-  return { ok: true, data: undefined }
+  try {
+    const result = await db.transaction(async (tx) => {
+      await lockUserStorage(tx, user.id)
+      const [currentCollection] = await tx
+        .select({ visibility: collections.visibility })
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collection.id),
+            eq(collections.ownerId, user.id)
+          )
+        )
+        .limit(1)
+        .for("update")
+
+      if (!currentCollection) return { error: "Collection not found" }
+
+      const availableNotes = await tx
+        .select({ id: notes.id })
+        .from(notes)
+        .where(
+          and(
+            inArray(notes.id, noteIds),
+            ne(notes.status, "REMOVED"),
+            or(eq(notes.contributorId, user.id), eq(notes.status, "PUBLISHED"))
+          )
+        )
+        .for("update")
+
+      if (availableNotes.length !== noteIds.length) {
+        return { error: "One or more selected notes are no longer available." }
+      }
+
+      const existing = await tx
+        .select({ noteId: collectionNotes.noteId })
+        .from(collectionNotes)
+        .where(eq(collectionNotes.collectionId, collection.id))
+
+      const existingIds = new Set(existing.map((row) => row.noteId))
+      const toInsert = noteIds.filter((noteId) => !existingIds.has(noteId))
+
+      if (currentCollection.visibility === "PRIVATE" && toInsert.length > 0) {
+        const additionalBytes = await getNewPrivateStorageBytesTx(
+          tx,
+          user.id,
+          toInsert
+        )
+        await assertStorageLimitTx(tx, user.id, additionalBytes)
+      }
+
+      if (toInsert.length > 0) {
+        await tx
+          .insert(collectionNotes)
+          .values(
+            toInsert.map((noteId) => ({
+              collectionId: collection.id,
+              noteId,
+            }))
+          )
+          .onConflictDoNothing() // a note can't be added twice to the same collection
+      }
+
+      return { data: undefined }
+    })
+
+    if ("error" in result) {
+      return {
+        ok: false,
+        error: result.error ?? "Failed to add notes to the collection.",
+      }
+    }
+
+    revalidateCollectionPaths(collection.slug)
+    return { ok: true, data: undefined }
+  } catch (error) {
+    if (error instanceof StorageLimitError) {
+      return { ok: false, error: error.message }
+    }
+    throw error
+  }
 }
 
 export async function removeNoteFromCollection(input: {
@@ -438,14 +558,17 @@ export async function removeNoteFromCollection(input: {
   )
   if (error || !collection) return { ok: false, error: error ?? "Not found" }
 
-  await db
-    .delete(collectionNotes)
-    .where(
-      and(
-        eq(collectionNotes.collectionId, collection.id),
-        eq(collectionNotes.noteId, parsed.data.noteId)
+  await db.transaction(async (tx) => {
+    await lockUserStorage(tx, user.id)
+    await tx
+      .delete(collectionNotes)
+      .where(
+        and(
+          eq(collectionNotes.collectionId, collection.id),
+          eq(collectionNotes.noteId, parsed.data.noteId)
+        )
       )
-    )
+  })
 
   revalidateCollectionPaths(collection.slug)
   return { ok: true, data: undefined }

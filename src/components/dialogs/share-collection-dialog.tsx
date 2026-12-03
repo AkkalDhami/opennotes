@@ -175,7 +175,6 @@ export function ShareCollectionDialog() {
             value={shareUrl}
             aria-label="Share link"
             onFocus={(event) => event.currentTarget.select()}
-            className="font-mono text-xs"
           />
           <Button
             variant="outline"

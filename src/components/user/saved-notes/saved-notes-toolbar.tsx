@@ -19,14 +19,19 @@ import {
 } from "@/lib/user/saved-notes"
 import { Route } from "next"
 
+import { NotesViewSwitcher } from "@/components/profile/notes-view-switcher"
+import { NotesView } from "@/lib/user/parse-contribution-filters"
+
 interface SavedNotesToolbarProps {
   defaultQuery: string
   defaultSort: SavedNotesSort
+  defaultView: NotesView
 }
 
 export function SavedNotesToolbar({
   defaultQuery,
   defaultSort,
+  defaultView,
 }: SavedNotesToolbarProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -100,25 +105,34 @@ export function SavedNotesToolbar({
         />
       </div>
 
-      <div className="w-full sm:w-56">
-        <label htmlFor="saved-notes-sort" className="sr-only">
-          Sort saved notes
-        </label>
-        <Select
-          value={defaultSort}
-          onValueChange={(value) => updateParams({ sort: value ?? undefined })}
-        >
-          <SelectTrigger id="saved-notes-sort" aria-label="Sort saved notes">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {getSavedNotesSortOptions().map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+        <div className="w-full sm:w-56">
+          <label htmlFor="saved-notes-sort" className="sr-only">
+            Sort saved notes
+          </label>
+          <Select
+            value={defaultSort}
+            onValueChange={(value) =>
+              updateParams({ sort: value ?? undefined })
+            }
+          >
+            <SelectTrigger id="saved-notes-sort" aria-label="Sort saved notes">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {getSavedNotesSortOptions().map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <NotesViewSwitcher
+          value={defaultView}
+          availableViews={["card", "list"]}
+          className="self-start sm:self-auto"
+        />
       </div>
     </div>
   )

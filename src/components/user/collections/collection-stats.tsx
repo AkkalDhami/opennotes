@@ -51,7 +51,7 @@ export function CollectionsStats({ stats }: { stats: CollectionLibraryStats }) {
             <div className="truncate text-xs text-muted-foreground">
               {label}
             </div>
-            <div className="text-lg leading-none font-semibold tabular-nums">
+            <div className="text-lg leading-none font-medium tabular-nums">
               {formatCompactNumber(stats[key])}
             </div>
           </div>

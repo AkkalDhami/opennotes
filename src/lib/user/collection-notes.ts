@@ -11,10 +11,16 @@ import {
 } from "./collection-queries"
 import { ActionResult, revalidateCollectionPaths } from "./collections"
 import {
-  AddNoteToCollectionsInput,
-  AddNoteToCollectionsSchema,
   CollectionPickerDataSchema,
+  UpdateNoteCollectionsInput,
+  UpdateNoteCollectionsSchema,
 } from "@/validations/collection"
+import {
+  assertStorageLimitTx,
+  getNewPrivateStorageBytesTx,
+  lockUserStorage,
+  StorageLimitError,
+} from "./storage"
 
 export async function getCollectionPickerData(input: {
   noteId: string
@@ -36,25 +42,23 @@ export async function getCollectionPickerData(input: {
 }
 
 /**
- * Adds a note to one or more of the current user's collections in a single
- * operation:
- *
- *   add note -> collection A
- *   add note -> collection B
- *   add note -> collection C
- *
- * This only ever adds memberships — it never removes an existing one, and
- * a collection the note already belongs to is silently skipped rather than
- * treated as an error. Use a dedicated "Move to collection" action if you
- * need to change membership instead of adding to it.
+ * Replaces a note's collection memberships with the selected set. Unchecking
+ * an existing collection removes it; selecting a new one adds it. Private
+ * membership is quota-checked before the transaction commits.
  */
-export async function addNoteToCollections(
-  input: AddNoteToCollectionsInput
-): Promise<ActionResult<{ addedCount: number; alreadyExistingCount: number }>> {
+export async function updateNoteCollections(
+  input: UpdateNoteCollectionsInput
+): Promise<
+  ActionResult<{
+    addedCount: number
+    removedCount: number
+    unchangedCount: number
+  }>
+> {
   const user = await getCurrentUser()
   if (!user) return { ok: false, error: "You must be signed in" }
 
-  const parsed = AddNoteToCollectionsSchema.safeParse(input)
+  const parsed = UpdateNoteCollectionsSchema.safeParse(input)
   if (!parsed.success) {
     return {
       ok: false,
@@ -62,66 +66,126 @@ export async function addNoteToCollections(
     }
   }
 
-  const { noteId, collectionIds } = parsed.data
+  const { noteId } = parsed.data
+  const collectionIds = [...new Set(parsed.data.collectionIds)]
 
-  const [note] = await db
-    .select({ id: notes.id })
-    .from(notes)
-    .where(eq(notes.id, noteId))
-    .limit(1)
+  try {
+    const result = await db.transaction(async (tx) => {
+      await lockUserStorage(tx, user.id)
 
-  if (!note) {
-    return { ok: false, error: "This note is no longer available." }
-  }
+      const [note] = await tx
+        .select({
+          id: notes.id,
+          status: notes.status,
+          contributorId: notes.contributorId,
+        })
+        .from(notes)
+        .where(eq(notes.id, noteId))
+        .limit(1)
+        .for("update")
 
-  // Every selected collection must belong to the current user. The server
-  // is the final authority — never trust collection ids supplied by the
-  // client beyond using them to look this up.
-  const owned = await db
-    .select({ id: collections.id })
-    .from(collections)
-    .where(
-      and(
-        eq(collections.ownerId, user.id),
-        inArray(collections.id, collectionIds)
-      )
-    )
+      if (
+        !note ||
+        note.status === "REMOVED" ||
+        (note.contributorId !== user.id && note.status !== "PUBLISHED")
+      ) {
+        return { error: "This note is no longer available." }
+      }
 
-  if (owned.length !== collectionIds.length) {
-    return {
-      ok: false,
-      error: "You cannot add notes to one or more selected collections.",
-    }
-  }
+      // Load the owner's complete collection set so an empty selection can
+      // remove every membership, not just memberships in the submitted ids.
+      const owned = await tx
+        .select({ id: collections.id, visibility: collections.visibility })
+        .from(collections)
+        .where(eq(collections.ownerId, user.id))
 
-  const result = await db.transaction(async (tx) => {
-    const existing = await tx
-      .select({ collectionId: collectionNotes.collectionId })
-      .from(collectionNotes)
-      .where(
-        and(
-          eq(collectionNotes.noteId, noteId),
-          inArray(collectionNotes.collectionId, collectionIds)
+      const ownedIds = new Set(owned.map((collection) => collection.id))
+      if (collectionIds.some((id) => !ownedIds.has(id))) {
+        return {
+          error: "You cannot manage one or more selected collections.",
+        }
+      }
+
+      const existing = await tx
+        .select({ collectionId: collectionNotes.collectionId })
+        .from(collectionNotes)
+        .innerJoin(
+          collections,
+          eq(collections.id, collectionNotes.collectionId)
         )
+        .where(
+          and(
+            eq(collectionNotes.noteId, noteId),
+            eq(collections.ownerId, user.id)
+          )
+        )
+
+      const existingIds = new Set(existing.map((row) => row.collectionId))
+      const selectedIds = new Set(collectionIds)
+      const toInsert = collectionIds.filter((id) => !existingIds.has(id))
+      const toRemove = [...existingIds].filter((id) => !selectedIds.has(id))
+      const removedCount = toRemove.length
+      const unchangedCount = existing.filter((row) =>
+        selectedIds.has(row.collectionId)
+      ).length
+
+      const privateCollectionIds = new Set(
+        owned
+          .filter((collection) => collection.visibility === "PRIVATE")
+          .map((collection) => collection.id)
+      )
+      const privateToInsert = toInsert.filter((id) =>
+        privateCollectionIds.has(id)
       )
 
-    const existingIds = new Set(existing.map((row) => row.collectionId))
-    const toInsert = collectionIds.filter((id) => !existingIds.has(id))
+      if (privateToInsert.length > 0) {
+        const additionalBytes = await getNewPrivateStorageBytesTx(tx, user.id, [
+          noteId,
+        ])
+        await assertStorageLimitTx(tx, user.id, additionalBytes)
+      }
 
-    if (toInsert.length > 0) {
-      await tx
-        .insert(collectionNotes)
-        .values(toInsert.map((collectionId) => ({ collectionId, noteId })))
-        .onConflictDoNothing()
+      if (toRemove.length > 0) {
+        await tx
+          .delete(collectionNotes)
+          .where(
+            and(
+              eq(collectionNotes.noteId, noteId),
+              inArray(collectionNotes.collectionId, toRemove)
+            )
+          )
+      }
+
+      if (toInsert.length > 0) {
+        await tx
+          .insert(collectionNotes)
+          .values(toInsert.map((collectionId) => ({ collectionId, noteId })))
+          .onConflictDoNothing()
+      }
+
+      return {
+        data: {
+          addedCount: toInsert.length,
+          removedCount,
+          unchangedCount,
+        },
+      }
+    })
+
+    if ("error" in result) {
+      return {
+        ok: false,
+        error: result.error ?? "Failed to update collection memberships.",
+      }
     }
 
-    return {
-      addedCount: toInsert.length,
-      alreadyExistingCount: existingIds.size,
+    revalidateCollectionPaths()
+    return { ok: true, data: result.data }
+  } catch (error) {
+    if (error instanceof StorageLimitError) {
+      return { ok: false, error: error.message }
     }
-  })
 
-  revalidateCollectionPaths()
-
-  return { ok: true, data: result }
+    throw error
+  }
 }
