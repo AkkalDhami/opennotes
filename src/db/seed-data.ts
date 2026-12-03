@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 
+import type { SocialPlatform } from "@/validations/contributor"
 import type {
   NoteSourceType,
   NoteStatus,
@@ -10,17 +11,6 @@ type UserRole = "USER" | "MODERATOR" | "ADMIN"
 type ContributorType =
   "STUDENT" | "TEACHER" | "PROFESSIONAL" | "ORGANIZATION" | "INDEPENDENT"
 type InstitutionType = "SCHOOL" | "COLLEGE" | "UNIVERSITY" | "OTHER"
-type SocialPlatform =
-  | "WEBSITE"
-  | "GITHUB"
-  | "LINKEDIN"
-  | "X"
-  | "FACEBOOK"
-  | "INSTAGRAM"
-  | "YOUTUBE"
-  | "TELEGRAM"
-  | "DISCORD"
-
 interface SeedSocialLink {
   platform: SocialPlatform
   url: string
@@ -43,7 +33,6 @@ export interface SeedUser {
   email: string
   name: string
   role: UserRole
-  bio: string
   avatarUrl: string
   provider: "google" | "github"
   createdAt: Date
@@ -64,7 +53,6 @@ export const seedUsers: SeedUser[] = [
     email: "seed-admin@opennotes.test",
     name: "Olivia Admin",
     role: "ADMIN",
-    bio: "Test administrator for moderation and platform management.",
     avatarUrl: avatar("Olivia Admin", "avataaars"),
     provider: "google",
     createdAt: daysAgo(420),
@@ -74,7 +62,6 @@ export const seedUsers: SeedUser[] = [
     email: "seed-moderator@opennotes.test",
     name: "Marcus Moderator",
     role: "MODERATOR",
-    bio: "Test moderator focused on educational content quality.",
     avatarUrl: avatar("Marcus Moderator", "avataaars"),
     provider: "github",
     createdAt: daysAgo(390),
@@ -84,7 +71,6 @@ export const seedUsers: SeedUser[] = [
     email: "aarav.sharma@opennotes.test",
     name: "Aarav Sharma",
     role: "USER",
-    bio: "Computer science student sharing concise programming and mathematics notes.",
     avatarUrl: avatar("Aarav Sharma"),
     provider: "google",
     createdAt: daysAgo(360),
@@ -108,7 +94,6 @@ export const seedUsers: SeedUser[] = [
     email: "sneha.patel@opennotes.test",
     name: "Sneha Patel",
     role: "USER",
-    bio: "Biology teacher creating visual revision material for secondary students.",
     avatarUrl: avatar("Sneha Patel", "lorelei"),
     provider: "github",
     createdAt: daysAgo(340),
@@ -132,7 +117,6 @@ export const seedUsers: SeedUser[] = [
     email: "bikash.thapa@opennotes.test",
     name: "Bikash Thapa",
     role: "USER",
-    bio: "Physics graduate publishing worked examples and formula summaries.",
     avatarUrl: avatar("Bikash Thapa", "adventurer"),
     provider: "google",
     createdAt: daysAgo(320),
@@ -141,10 +125,7 @@ export const seedUsers: SeedUser[] = [
       bio: "Physics graduate and private tutor helping students build strong fundamentals.",
       institutionName: "Kathmandu Learning Hub",
       institutionType: "OTHER",
-      socialLinks: [
-        { platform: "X", url: "https://x.com/bikashthapa" },
-        { platform: "TELEGRAM", url: "https://t.me/bikashthapa" },
-      ],
+      socialLinks: [{ platform: "X", url: "https://x.com/bikashthapa" }],
       department: "Physics",
       program: "BSc Physics",
       designation: "Physics Tutor",
@@ -156,7 +137,6 @@ export const seedUsers: SeedUser[] = [
     email: "community@opennotes.test",
     name: "Open Study Circle",
     role: "USER",
-    bio: "A volunteer study community publishing collaborative revision resources.",
     avatarUrl: avatar("Open Study Circle", "bottts"),
     provider: "github",
     createdAt: daysAgo(300),
@@ -166,7 +146,6 @@ export const seedUsers: SeedUser[] = [
       institutionName: "Open Study Circle",
       institutionType: "OTHER",
       socialLinks: [
-        { platform: "DISCORD", url: "https://discord.gg/open-study-circle" },
         { platform: "WEBSITE", url: "https://example.com/open-study-circle" },
       ],
       department: "Education",
@@ -180,7 +159,6 @@ export const seedUsers: SeedUser[] = [
     email: "maya.gurung@opennotes.test",
     name: "Maya Gurung",
     role: "USER",
-    bio: "Independent researcher curating data science and research methodology notes.",
     avatarUrl: avatar("Maya Gurung", "lorelei"),
     provider: "google",
     createdAt: daysAgo(280),
@@ -204,7 +182,7 @@ export const seedUsers: SeedUser[] = [
     email: "rohan.verma@opennotes.test",
     name: "Rohan Verma",
     role: "USER",
-    bio: "Economics student sharing revision notes and practice questions.",
+
     avatarUrl: avatar("Rohan Verma", "adventurer"),
     provider: "github",
     createdAt: daysAgo(260),
@@ -227,7 +205,7 @@ export const seedUsers: SeedUser[] = [
     email: "anisha.rai@opennotes.test",
     name: "Anisha Rai",
     role: "USER",
-    bio: "Languages educator publishing literature and history study guides.",
+
     avatarUrl: avatar("Anisha Rai", "lorelei"),
     provider: "google",
     createdAt: daysAgo(240),
@@ -251,7 +229,7 @@ export const seedUsers: SeedUser[] = [
     email: "dipak.kc@opennotes.test",
     name: "Dipak KC",
     role: "USER",
-    bio: "Chemistry graduate publishing structured lecture and lab notes.",
+
     avatarUrl: avatar("Dipak KC", "avataaars"),
     provider: "github",
     createdAt: daysAgo(220),
@@ -275,7 +253,6 @@ export const seedUsers: SeedUser[] = [
     email: "test-reader@opennotes.test",
     name: "Taylor Reader",
     role: "USER",
-    bio: "Test reader with saved notes, collections, and reports.",
     avatarUrl: avatar("Taylor Reader", "avataaars"),
     provider: "google",
     createdAt: daysAgo(180),
@@ -285,7 +262,6 @@ export const seedUsers: SeedUser[] = [
     email: "test-reader-two@opennotes.test",
     name: "Jordan Reader",
     role: "USER",
-    bio: "Second test reader for bookmarks and collection interactions.",
     avatarUrl: avatar("Jordan Reader", "avataaars"),
     provider: "github",
     createdAt: daysAgo(160),

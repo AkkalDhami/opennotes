@@ -16,10 +16,13 @@ export interface ContributionListItem {
   status: NoteStatus
   tags?: string[] | null
   downloadCount: number
+  fileSizeBytes: number | null
+  pageCount: number | null
   viewCount: number
   createdAt: Date
   publishedAt: Date | null
   rejectionReason: string | null
+  bookmarked?: boolean
 }
 
 export interface ContributionStats {

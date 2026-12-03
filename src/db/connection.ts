@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/neon-serverless"
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL!,
+  idleTimeoutMillis: 5 * 60 * 1000,
 })
 
 const db = drizzle({

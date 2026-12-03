@@ -2,6 +2,10 @@ export const MAX_NOTE_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
 
 export const MAX_NOTE_FILE_SIZE_LABEL = "10 MB"
 
+export const USER_STORAGE_LIMIT_BYTES = 64 * 1024 * 1024 // 64 MB
+
+export const USER_STORAGE_LIMIT_LABEL = "125 MB"
+
 export const ALLOWED_NOTE_FILE_MIME_TYPES = ["application/pdf"] as const
 
 export const ALLOWED_NOTE_FILE_EXTENSION = ".pdf"

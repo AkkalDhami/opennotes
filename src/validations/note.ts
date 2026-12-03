@@ -1,3 +1,7 @@
+import {
+  NOTE_DESCRIPTION_MAX_LENGTH,
+  NOTE_TITLE_MAX_LENGTH,
+} from "@/constants/notes.constants"
 import { z } from "zod"
 
 export const NOTE_STATUSES = [
@@ -14,12 +18,18 @@ export const UpdateNoteSchema = z
       .string()
       .trim()
       .min(1, "Title is required.")
-      .max(255, "Title must be 255 characters or less."),
+      .max(
+        NOTE_TITLE_MAX_LENGTH,
+        `Title must be ${NOTE_TITLE_MAX_LENGTH} characters or less.`
+      ),
 
     description: z
       .string()
       .trim()
-      .max(1000, "Description must be 1000 characters or less.")
+      .max(
+        NOTE_DESCRIPTION_MAX_LENGTH,
+        `Description must be ${NOTE_DESCRIPTION_MAX_LENGTH} characters or less.`
+      )
       .optional()
       .or(z.literal("")),
 

@@ -16,13 +16,27 @@ import {
 
 // export type NoteStatus = "DRAFT" | "PUBLISHED" | "ARCHIVED"
 
-export type NoteSortOption = "relevance" | "downloads" | "newest" | "oldest"
+export type NoteView = "grid" | "list"
+
+export type NoteSortOption =
+  | "relevance"
+  | "downloads"
+  | "views"
+  | "newest"
+  | "oldest"
+  | "updated"
+  | "az"
+  | "za"
 
 export const NOTE_SORT_OPTIONS: { value: NoteSortOption; label: string }[] = [
   { value: "relevance", label: "Most relevant" },
-  { value: "downloads", label: "Most downloaded" },
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
+  { value: "downloads", label: "Most downloaded" },
+  { value: "views", label: "Most viewed" },
+  { value: "updated", label: "Recently updated" },
+  { value: "az", label: "Title A–Z" },
+  { value: "za", label: "Title Z–A" },
 ]
 
 export interface PublicNote {
@@ -71,6 +85,7 @@ export interface NoteFilterState {
   contributor?: string
   tags?: string[]
   sort?: NoteSortOption
+  view?: NoteView
   page?: number
 }
 
