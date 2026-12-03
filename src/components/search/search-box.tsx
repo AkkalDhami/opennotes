@@ -18,6 +18,7 @@ import {
   Bookmark01Icon,
   BookOpen01Icon,
   BookOpen02Icon,
+  ContrastIcon,
   DashboardSquare02Icon,
   File01Icon,
   FileStarIcon,
@@ -41,7 +42,11 @@ import { useSearchSuggestions } from "@/hooks/use-search-suggestions"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/shared/theme-toggle"
 import { FontSelector } from "@/components/settings/font-selector"
-import { ThemeSelector } from "@/components/settings/theme-selector"
+import {
+  ThemeSelector,
+  DarkModeVariantSelector,
+} from "@/components/settings/theme-selector"
+import { useAppearanceStore } from "@/hooks/use-appearance-store"
 import {
   Command,
   CommandDialog,
@@ -60,6 +65,19 @@ import { formatCompactNumber, formatNoteMeta } from "@/utils/format"
 import { getEducationNames, getSubjectName } from "@/utils/get-edu-name"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
+import { Skeleton } from "@/components/ui/skeleton"
+
+// Extend next-auth session type to include username
+declare module "next-auth" {
+  interface Session {
+    user: {
+      name?: string | null
+      email?: string | null
+      image?: string | null
+      username?: string | null
+    }
+  }
+}
 
 // Keep server-only search configuration out of the client bundle.
 const MAX_QUERY_LENGTH = 200
@@ -165,7 +183,7 @@ function getSuggestionLabel(suggestion: NoteSuggestion): string {
 
   return suggestion.label
     .replace(/-/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase())
+    .replace(/\b\w/g, (character) => character?.toUpperCase())
 }
 
 const SUGGESTION_KIND_LABEL: Record<NoteSuggestion["kind"], string> = {
@@ -342,7 +360,7 @@ export function SearchBoxProvider({
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if (
-        event.key.toLowerCase() !== "k" ||
+        event?.key?.toLowerCase() !== "k" ||
         (!event.metaKey && !event.ctrlKey) ||
         event.altKey ||
         event.repeat ||
@@ -558,12 +576,67 @@ export function SearchBoxProvider({
               ))}
             </CommandGroup>
 
+            {scope === "public" && isAuthenticated === false && (
+              <>
+                <CommandSeparator />
+
+                <CommandGroup heading="Account">
+                  <CommandItem
+                    value="account:login"
+                    keywords={[
+                      "login",
+                      "log in",
+                      "sign in",
+                      "signin",
+                      "sign up",
+                      "register",
+                      "create account",
+                      "account",
+                    ]}
+                    onSelect={() => navigate("/signin")}
+                    className="gap-3"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <HugeiconsIcon
+                        icon={Login01Icon}
+                        size={17}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">
+                        Log in to OpenNotes
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        Save notes and share your contributions.
+                      </span>
+                    </span>
+                    <CommandShortcut className="tracking-normal">
+                      Login
+                    </CommandShortcut>
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
+
+            <CommandSeparator />
+
             {isMenuLoading ? (
-              <div
-                role="status"
-                className="mt-3 rounded-lg border border-dashed px-4 py-5 text-center text-sm text-muted-foreground"
-              >
-                Loading featured notes and subjects…
+              <div className="space-y-2 px-2 py-2">
+                {Array.from({ length: 12 }).map((_, index) => (
+                  <div
+                    key={index}
+                    role="status"
+                    className="flex items-center gap-3"
+                  >
+                    <Skeleton className="size-8" />
+                    <div className="flex-1 space-y-1">
+                      <Skeleton className="h-3.5 w-full" />
+                      <Skeleton className="h-2 w-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
               <>
@@ -806,52 +879,55 @@ export function SearchBoxProvider({
               </CommandItem>
             </CommandGroup>
 
-            {scope === "public" && isAuthenticated === false && (
-              <>
-                <CommandSeparator />
-
-                <CommandGroup heading="Account">
-                  <CommandItem
-                    value="account:login"
-                    keywords={[
-                      "login",
-                      "log in",
-                      "sign in",
-                      "signin",
-                      "account",
-                    ]}
-                    onSelect={() => navigate("/signin")}
-                    className="gap-3"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <HugeiconsIcon
-                        icon={Login01Icon}
-                        size={17}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">
-                        Log in to OpenNotes
-                      </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        Save notes and share your contributions.
-                      </span>
-                    </span>
-                    <CommandShortcut className="tracking-normal">
-                      Login
-                    </CommandShortcut>
-                  </CommandItem>
-                </CommandGroup>
-              </>
-            )}
-
             <CommandSeparator />
 
             <CommandGroup heading="Appearance">
               <ThemeToggle variant="command" />
+              <DarkModeVariantSelector className="my-1" />
               <ThemeSelector variant="compact" className="my-1" />
+              <CommandItem
+                value="appearance:toggle-dark-variant"
+                keywords={[
+                  "dark",
+                  "pure",
+                  "black",
+                  "oled",
+                  "variant",
+                  "mode",
+                  "theme",
+                ]}
+                onSelect={() => {
+                  const { setDarkModeVariant } = useAppearanceStore.getState()
+                  const current = useAppearanceStore.getState().darkModeVariant
+
+                  const updateVariant = () => {
+                    setDarkModeVariant(
+                      current === "normal" ? "pure-black" : "normal"
+                    )
+                  }
+
+                  if (!document.startViewTransition) {
+                    updateVariant()
+                    return
+                  }
+
+                  document.startViewTransition(updateVariant)
+                }}
+                className="gap-3"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <HugeiconsIcon
+                    icon={ContrastIcon}
+                    size={17}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  Toggle pure black mode
+                </span>
+                <CommandShortcut className="tracking-normal">b</CommandShortcut>
+              </CommandItem>
               <FontSelector category="heading" variant="compact" />
               <FontSelector category="body" variant="compact" />
             </CommandGroup>
@@ -906,8 +982,8 @@ export function SearchBox({ className, compact = false }: SearchBoxProps) {
       />
       {!compact && (
         <>
-          <span className="hidden lg:inline">Search or jump to…</span>
-          <KbdGroup className="ml-2 hidden xl:inline">
+          <span className="hidden sm:inline">Search or jump to…</span>
+          <KbdGroup className="ml-2 hidden sm:inline">
             <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>
           </KbdGroup>
         </>

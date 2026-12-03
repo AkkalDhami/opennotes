@@ -13,6 +13,7 @@ import {
   type SQL,
 } from "drizzle-orm"
 import { ContributionFiltersInput } from "@/validations/contribution-filter"
+import { SUBJECTS } from "@/constants/notes.constants"
 
 const PAGE_SIZE = 20
 
@@ -400,4 +401,46 @@ export async function getPublishedContributorCount(): Promise<number> {
     .where(eq(notes.status, "PUBLISHED"))
 
   return Number(row?.count ?? 0)
+}
+
+export interface TopSubject {
+  id: string
+  name: string
+  noteCount: number
+}
+
+export async function getTopSubjects(limit = 8): Promise<TopSubject[]> {
+  const subjectIds = new Set(SUBJECTS.map((subject) => subject.id))
+  const safeLimit = Math.max(1, Math.min(limit, subjectIds.size))
+
+  const rows = await db
+    .select({
+      subject: notes.subject,
+      noteCount: sql<number>`count(*)`,
+    })
+    .from(notes)
+    .where(eq(notes.status, "PUBLISHED"))
+    .groupBy(notes.subject)
+    .orderBy(desc(sql`count(*)`))
+    .limit(safeLimit * 3)
+
+  const subjectNames = new Map(
+    SUBJECTS.map((subject) => [subject.id, subject.name])
+  )
+
+  const results = rows.flatMap((row) => {
+    if (!subjectIds.has(row.subject)) return []
+    const name = subjectNames.get(row.subject)
+    if (!name) return []
+
+    return [
+      {
+        id: row.subject,
+        name,
+        noteCount: Number(row.noteCount),
+      },
+    ]
+  })
+
+  return results.slice(0, safeLimit)
 }

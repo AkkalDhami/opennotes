@@ -3,8 +3,12 @@ import { NoteFilterState, NoteSortOption } from "@/types/note"
 const VALID_SORTS: NoteSortOption[] = [
   "relevance",
   "downloads",
+  "views",
   "newest",
   "oldest",
+  "updated",
+  "az",
+  "za",
 ]
 
 function firstOrUndefined(
@@ -46,6 +50,9 @@ export function parseNoteFilters(
     NoteSortOption | undefined
   const sort = rawSort && VALID_SORTS.includes(rawSort) ? rawSort : undefined
 
+  const rawView = firstOrUndefined(searchParams.view)
+  const view = rawView === "grid" || rawView === "list" ? rawView : undefined
+
   const rawPage = firstOrUndefined(searchParams.page)
   const parsedPage = rawPage ? parseInt(rawPage, 10) : undefined
   const page =
@@ -64,6 +71,7 @@ export function parseNoteFilters(
     contributor,
     tags,
     sort,
+    view,
     page,
   }
 }
@@ -98,6 +106,7 @@ export function buildNoteFiltersQuery(
   if (merged.tags && merged.tags.length > 0)
     params.set("tags", merged.tags.join(","))
   if (merged.sort) params.set("sort", merged.sort)
+  if (merged.view) params.set("view", merged.view)
   // Changing any filter (other than page itself) should reset pagination,
   // so callers pass page explicitly via overrides when they want to keep it.
   if (merged.page && merged.page > 1) params.set("page", String(merged.page))

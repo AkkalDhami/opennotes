@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { Metadata } from "next"
+import { createMetadata } from "@/lib/seo"
 import { NoteSearch } from "@/components/notes/note-search"
 import { NoteFilters, NoteFilterOptions } from "@/components/notes/note-filters"
 import { NoteSort } from "@/components/notes/note-sort"
@@ -18,14 +18,12 @@ import { SubHeading } from "@/components/ui/sub-heading"
 import { ContributorMedalShowcase } from "@/components/shared/medal-showcase"
 import { Highlight } from "@/components/ui/highlight"
 
-export const metadata: Metadata = {
-  title: "Browse Educational Notes",
+export const metadata = createMetadata({
+  title: "Browse Educational Notes and PDFs",
   description:
     "Browse educational notes, study materials, class notes, and PDF resources by subject, grade, course, topic, and academic level.",
-  alternates: {
-    canonical: "/notes",
-  },
-}
+  path: "/notes",
+})
 export interface NotesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }

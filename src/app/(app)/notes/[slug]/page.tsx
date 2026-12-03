@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { Metadata, Route } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
@@ -17,7 +18,6 @@ import { NotePdfViewer } from "@/components/notes/note-pdf-viewer"
 import { ContributorPreview } from "@/components/notes/contributor-preview"
 import { RelatedNotes } from "@/components/notes/related-notes"
 import { formatFileSize, formatCompactNumber } from "@/lib/notes/format"
-import { APP_NAME } from "@/constants/app.constants"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { slugToTitle } from "@/utils/slug"
@@ -25,12 +25,15 @@ import { Heading } from "@/components/ui/heading"
 import { formatDate, formatRelativeTime } from "@/utils/format-date"
 import { getRelatedNotesByContributor } from "@/lib/notes/get-related-notes"
 import { NoteSourceInfo } from "@/components/notes/note-source-info"
-import { absoluteUrl } from "@/lib/seo"
+import { createMetadata } from "@/lib/seo"
 import { NoteJsonLd } from "@/components/seo/note-json-ld"
 import { formatNoteMeta } from "@/utils/format"
-import { BookmarkButton } from "@/components/shared/bookmark-button"
+import { NoteBookmarkButton } from "@/components/shared/note-bookmark-button"
 import { getEducationNames } from "@/utils/get-edu-name"
 import { Signature } from "@/components/ui/signature"
+import { env } from "@/configs/env"
+import { Skeleton } from "@/components/ui/skeleton"
+import type { PublicNote } from "@/types/note"
 
 interface NoteDetailPageProps {
   params: Promise<{ slug: string }>
@@ -47,43 +50,45 @@ export async function generateMetadata({
     redirect("/notes")
   }
 
-  const title = `${note.title} — ${slugToTitle(note.subject)} ${slugToTitle(note.grade ?? "")} Notes — ${note.contributor.name} (@${note.contributor.username})`
+  const subject = slugToTitle(note.subject)
+  const grade = note.grade ? ` ${slugToTitle(note.grade)}` : ""
+  const title = `${note.title} — ${subject}${grade} Notes — ${note.contributor.name} (@${note.contributor.username})`
 
   const description =
     note.description?.slice(0, 155) ||
-    `${note.title} — ${slugToTitle(note.subject)} notes for ${slugToTitle(note.grade ?? "")}. View and download this educational PDF shared by @${note.contributor.username}.`
+    `${note.title} — ${subject}${grade} notes. View and download this educational PDF shared by @${note.contributor.username}.`
 
-  const url = absoluteUrl(`/notes/${note.slug}`)
-
-  return {
+  return createMetadata({
     title,
-
     description,
+    path: `/notes/${note.slug}`,
+    image: null,
+    type: "article",
+    authors: [note.contributor.name],
+    publishedTime: note.publishedAt?.toISOString(),
+    modifiedTime: note.lastModifiedAt?.toISOString(),
+    keywords: [note.subject, note.grade, ...note.tags].filter(
+      (keyword): keyword is string =>
+        typeof keyword === "string" && keyword.length > 0
+    ),
+  })
+}
 
-    alternates: {
-      canonical: url,
-    },
+async function ContributorPreviewContent({
+  contributor,
+  notesPromise,
+  noteSlug,
+}: {
+  contributor: PublicNote["contributor"]
+  notesPromise: ReturnType<typeof getRelatedNotesByContributor>
+  noteSlug: string
+}) {
+  const contributorNotes = await notesPromise
+  const filteredNotes = contributorNotes.filter(
+    (relatedNote) => relatedNote.slug !== noteSlug
+  )
 
-    openGraph: {
-      type: "article",
-      siteName: APP_NAME,
-      title,
-      description,
-      url,
-      authors: [note.contributor.name],
-    },
-
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-
-    robots: {
-      index: true,
-      follow: true,
-    },
-  }
+  return <ContributorPreview contributor={contributor} notes={filteredNotes} />
 }
 
 export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
@@ -98,11 +103,9 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
 
   const publishedDate = new Date(note.publishedAt)
 
-  const contributorNotes = await getRelatedNotesByContributor({
+  const contributorNotesPromise = getRelatedNotesByContributor({
     contributorId: note.contributor.id,
   })
-
-  const filteredNotes = contributorNotes.filter((n) => n.slug !== note.slug)
 
   const educationNames = getEducationNames({
     subject: note.subject,
@@ -120,12 +123,14 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
           description: note.description,
           grade: note.grade || "",
           publishedAt: note.publishedAt,
+          updatedAt: note.lastModifiedAt,
           slug: note.slug,
           subject: note.subject,
+          tags: note.tags,
           title: note.title,
         }}
       />
-      <div className="flex w-full flex-col gap-6 lg:flex-row">
+      <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-start">
         <div className="relative flex-1 space-y-4">
           <Link
             href={"/notes" as Route}
@@ -144,10 +149,10 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
             All Notes
           </Link>
 
-          <BookmarkButton
+          <NoteBookmarkButton
             className="absolute top-0 right-4 z-10"
             noteId={note.id}
-            size={"size-6"}
+            iconClassName={"size-6"}
             initialBookmarked={note.isBookmarked}
           />
 
@@ -205,7 +210,11 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
             )}
           </div>
 
-          <NoteActions note={note} fileUrl={fileUrl} />
+          <NoteActions
+            note={note}
+            fileUrl={fileUrl}
+            supportEmail={env.ADMIN_EMAIL}
+          />
 
           <NotePdfViewer note={note} fileUrl={fileUrl} />
 
@@ -271,13 +280,20 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
             </div>
           </div>
 
-          <RelatedNotes note={note} />
+          <Suspense
+            fallback={<Skeleton className="mt-4 h-72 w-full rounded-xl" />}
+          >
+            <RelatedNotes note={note} />
+          </Suspense>
         </div>
-        <div className="sticky top-20 lg:w-full lg:max-w-84">
-          <ContributorPreview
-            contributor={note.contributor}
-            notes={filteredNotes}
-          />
+        <div className="sticky top-16 self-start lg:w-full lg:max-w-84">
+          <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+            <ContributorPreviewContent
+              contributor={note.contributor}
+              notesPromise={contributorNotesPromise}
+              noteSlug={note.slug}
+            />
+          </Suspense>
         </div>
       </div>
       <div className="flex items-center justify-end mask-b-from-40%">
