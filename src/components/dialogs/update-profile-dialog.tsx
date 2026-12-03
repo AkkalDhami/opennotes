@@ -16,8 +16,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  InputGroupText,
-  InputGroupTextarea,
 } from "@/components/ui/input-group"
 
 import {
@@ -63,7 +61,6 @@ export function UpdateProfileDialog() {
     resolver: zodResolver(UpdateProfileSchema),
     defaultValues: {
       name: "",
-      bio: "",
       username: "",
       avatarUrl: "",
     },
@@ -88,7 +85,6 @@ export function UpdateProfileDialog() {
   React.useEffect(() => {
     if (profile) {
       form.setValue("name", profile.name)
-      form.setValue("bio", profile?.bio ?? "")
       form.setValue("username", profile.username)
       form.setValue("avatarUrl", profile?.avatar ?? "")
     }
@@ -157,7 +153,6 @@ export function UpdateProfileDialog() {
       }
 
       formData.append("name", data.name)
-      formData.append("bio", data.bio ?? "")
       formData.append("username", data.username)
       const response = await fetch(`/api/auth/profile`, {
         method: "PATCH",
@@ -322,33 +317,6 @@ export function UpdateProfileDialog() {
                       </InputGroupAddon>
                     </InputGroup>
 
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
-                )}
-              />
-              <Controller
-                name="bio"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="bio">Bio</FieldLabel>
-                    <InputGroup>
-                      <InputGroupTextarea
-                        {...field}
-                        id="bio"
-                        placeholder="Write a few sentences about yourself"
-                        rows={6}
-                        className="min-h-28 resize-none"
-                        aria-invalid={fieldState.invalid}
-                      />
-                      <InputGroupAddon align="block-end">
-                        <InputGroupText className="tabular-nums">
-                          {field?.value?.length}/220 characters
-                        </InputGroupText>
-                      </InputGroupAddon>
-                    </InputGroup>
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}

@@ -16,12 +16,7 @@ export const UpdateProfileSchema = z.object({
       "Username can only contain letters, numbers, and underscores."
     )
     .transform((value) => value.toLowerCase()),
-  bio: z
-    .string()
-    .max(220, "Bio cannot exceed 220 characters")
-    .trim()
-    .optional()
-    .or(z.literal("")),
+
   avatarUrl: z.string().optional(),
 })
 

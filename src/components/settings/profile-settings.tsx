@@ -1,6 +1,6 @@
 "use client"
 
-import { Edit02Icon } from "@hugeicons/core-free-icons"
+import { Edit02Icon, UserIcon } from "@hugeicons/core-free-icons"
 import { SettingsSection } from "./settings-section"
 import { APP_NAME } from "@/constants/app.constants"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -9,6 +9,7 @@ import { useModal } from "@/hooks/use-modal-store"
 import { UserType } from "@/types/auth"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 import { Badge } from "@/components/ui/badge"
+import Link from "next/link"
 
 export function ProfileSettings({ user }: { user: UserType }) {
   const { open } = useModal()
@@ -19,32 +20,48 @@ export function ProfileSettings({ user }: { user: UserType }) {
         title="Profile"
         description={`Manage how you appear to other learners on ${APP_NAME}`}
         cta={
-          <Button
-            onClick={() =>
-              open("update-profile", {
-                profile: {
-                  id: user.id,
-                  name: user.name,
-                  username: user.username,
-                  avatar: user.avatar,
-                  avatarId: user.avatarId,
-                  bio: user.bio,
-                },
-              })
-            }
-            variant="outline"
-            size="sm"
-            className="w-full gap-2 sm:w-auto"
-          >
-            <HugeiconsIcon
-              icon={Edit02Icon}
-              size={16}
-              color="currentColor"
-              strokeWidth={2}
-              className="size-4"
-            />
-            Edit Profile
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              className="w-full gap-2 sm:w-auto"
+              nativeButton={false}
+              render={<Link href={"/profile/profile"} />}
+            >
+              <HugeiconsIcon
+                icon={UserIcon}
+                size={16}
+                color="currentColor"
+                strokeWidth={2}
+                className="size-4"
+              />
+              View Profile Page
+            </Button>
+            <Button
+              onClick={() =>
+                open("update-profile", {
+                  profile: {
+                    id: user.id,
+                    name: user.name,
+                    username: user.username,
+                    avatar: user.avatar,
+                    avatarId: user.avatarId,
+                  },
+                })
+              }
+              variant="outline"
+              size="sm"
+              className="w-full gap-2 sm:w-auto"
+            >
+              <HugeiconsIcon
+                icon={Edit02Icon}
+                size={16}
+                color="currentColor"
+                strokeWidth={2}
+                className="size-4"
+              />
+              Update Profile
+            </Button>
+          </div>
         }
       >
         <div className="mt-6 flex items-center gap-3 sm:mt-4">
@@ -66,9 +83,6 @@ export function ProfileSettings({ user }: { user: UserType }) {
             <div className="text-xm text-muted-foreground">
               @{user.username}
             </div>
-            {user.bio && (
-              <div className="text-muted-foreground">{user.bio}</div>
-            )}
           </div>
         </div>
       </SettingsSection>

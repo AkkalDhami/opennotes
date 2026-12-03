@@ -45,6 +45,12 @@ export type ShareCollectionDialogType = {
   name: string
   description?: string | null
   visibility: CollectionRecord["visibility"]
+  contributor?: {
+    name: string
+    username: string
+    avatar?: string | null
+    verified?: boolean
+  }
 }
 
 export type MoveCollectionDialogType = {
