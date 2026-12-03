@@ -1019,7 +1019,7 @@ export function ContributionForm({
         )}
         <Button
           type="submit"
-          disabled={isSubmitting || !form.formState.isValid || !isDirty}
+          disabled={isSubmitting || !form.formState.isValid || (!isDirty && !isEditing)}
           onClick={() => {
             setIsSavingDraft(false)
           }}

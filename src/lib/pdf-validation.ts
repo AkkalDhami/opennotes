@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib"
+import { createHash } from "node:crypto"
 
 import {
   ALLOWED_NOTE_FILE_MIME_TYPES,
@@ -87,7 +87,11 @@ const validatePdfBasic = (
   return null
 }
 
-export const validateUploadedPdf = async (
+/**
+ * Lightweight synchronous PDF validation - only checks signature and gets basic info.
+ * Does NOT parse full PDF structure. Heavy validation is deferred to background job.
+ */
+export const validateUploadedPdfFast = async (
   file: File | null | undefined
 ): Promise<
   | { success: true; data: ValidatedPdf }
@@ -106,7 +110,7 @@ export const validateUploadedPdf = async (
     // Convert the uploaded file into a Node.js Buffer.
     const buffer = Buffer.from(await file!.arrayBuffer())
 
-    // Check the actual PDF signature.
+    // Check the actual PDF signature (first 5 bytes: "%PDF-")
     const signature = buffer.subarray(0, PDF_SIGNATURE.length).toString("ascii")
 
     if (signature !== PDF_SIGNATURE) {
@@ -119,7 +123,62 @@ export const validateUploadedPdf = async (
       }
     }
 
-    // Parse the PDF structure.
+    // Quick page count estimation by counting "/Page" occurrences
+    // This is a heuristic - exact count will be done in background
+    const pdfText = buffer
+      .subarray(0, Math.min(buffer.length, 50000))
+      .toString("ascii")
+    const pageCountEstimate = (pdfText.match(/\/Page\b/g) || []).length
+    const pageCount = Math.max(1, pageCountEstimate)
+
+    if (pageCount > MAX_PDF_PAGES) {
+      return {
+        success: false,
+        error: {
+          code: "PDF_TOO_MANY_PAGES",
+          message: `PDF cannot contain more than ${MAX_PDF_PAGES} pages.`,
+        },
+      }
+    }
+
+    // Calculate SHA-256 for file integrity and duplicate detection.
+    const sha256 = createHash("sha256").update(buffer).digest("hex")
+
+    return {
+      success: true,
+      data: {
+        buffer,
+        size: buffer.byteLength,
+        sha256,
+        pageCount, // Estimate - will be corrected in background
+      },
+    }
+  } catch {
+    return {
+      success: false,
+      error: {
+        code: "PDF_VALIDATION_FAILED",
+        message:
+          "We couldn't read this PDF. Please upload a valid, unencrypted PDF.",
+      },
+    }
+  }
+}
+
+/**
+ * Full PDF validation with pdf-lib - used in background job.
+ * Parses complete PDF structure for accurate page count and validation.
+ */
+export const validateUploadedPdfFull = async (
+  buffer: Buffer
+): Promise<
+  | { success: true; data: Omit<ValidatedPdf, "buffer"> }
+  | { success: false; error: ServerFileValidationError }
+> => {
+  try {
+    // Dynamic import to avoid bundling pdf-lib in the main thread
+    const { PDFDocument } = await import("pdf-lib")
+
     const pdf = await PDFDocument.load(buffer, {
       updateMetadata: false,
     })
@@ -146,17 +205,11 @@ export const validateUploadedPdf = async (
       }
     }
 
-    // Calculate SHA-256 for file integrity and duplicate detection.
-    const { createHash } = await import("node:crypto")
-
-    const sha256 = createHash("sha256").update(buffer).digest("hex")
-
     return {
       success: true,
       data: {
-        buffer,
         size: buffer.byteLength,
-        sha256,
+        sha256: createHash("sha256").update(buffer).digest("hex"),
         pageCount,
       },
     }

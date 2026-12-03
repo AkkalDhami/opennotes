@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
 
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import { UpdateNoteSchema } from "@/validations/note"
 import { db, notes } from "@/db"
 import { eq } from "drizzle-orm"
+import {
+  lockNoteForStorageTransitionTx,
+  StorageLimitError,
+} from "@/lib/user/storage"
 
 export async function PATCH(
   request: NextRequest,
@@ -81,28 +86,6 @@ export async function PATCH(
     const data = parsed.data
 
     /*
-     * Get current note
-     */
-    const [existingNote] = await db
-      .select({
-        id: notes.id,
-        status: notes.status,
-      })
-      .from(notes)
-      .where(eq(notes.id, id))
-      .limit(1)
-
-    if (!existingNote) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Note not found.",
-        },
-        { status: 404 }
-      )
-    }
-
-    /*
      * Build update object.
      *
      * Do NOT allow the client to update:
@@ -131,22 +114,42 @@ export async function PATCH(
         data.status === "REJECTED" ? data.rejectionReason || null : null,
     }
 
-    /*
-     * Set publishedAt when the note becomes published.
-     */
-    if (data.status === "PUBLISHED" && existingNote.status !== "PUBLISHED") {
-      updateData.publishedAt = new Date()
+    const updatedNote = await db.transaction(async (tx) => {
+      const currentNote = await lockNoteForStorageTransitionTx(
+        tx,
+        id,
+        data.status
+      )
+
+      if (!currentNote) return undefined
+
+      const [updated] = await tx
+        .update(notes)
+        .set({
+          ...updateData,
+          ...(data.status === "PUBLISHED" && currentNote.status !== "PUBLISHED"
+            ? { publishedAt: new Date() }
+            : {}),
+        })
+        .where(eq(notes.id, id))
+        .returning()
+
+      return updated
+    })
+
+    if (!updatedNote) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Note not found.",
+        },
+        { status: 404 }
+      )
     }
 
-    /*
-     * If it was already published, don't overwrite
-     * the original publication date.
-     */
-    const [updatedNote] = await db
-      .update(notes)
-      .set(updateData)
-      .where(eq(notes.id, id))
-      .returning()
+    revalidatePath("/profile", "layout")
+    revalidatePath("/admin/notes")
+    revalidatePath(`/notes/${updatedNote.slug}`)
 
     return NextResponse.json({
       success: true,
@@ -154,6 +157,16 @@ export async function PATCH(
       data: updatedNote,
     })
   } catch (error) {
+    if (error instanceof StorageLimitError) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: error.message,
+        },
+        { status: 507 }
+      )
+    }
+
     console.error("[PATCH /api/notes/[id]]", error)
 
     return NextResponse.json(

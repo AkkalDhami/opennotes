@@ -15,6 +15,9 @@ export const envSchema = z.object({
 
   IMAGEKIT_URL_ENDPOINT: z.string(),
 
+  INNGEST_EVENT_KEY: z.string().optional(),
+  INNGEST_DEV: z.string().optional(),
+
   ADMIN_EMAIL: z.email(),
 })
 

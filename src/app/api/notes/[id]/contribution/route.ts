@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 
-import { db, NOTE_STATUS, notes } from "@/db"
+import { db, NOTE_STATUS, notes, type NoteStatus } from "@/db"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import { ContributionFieldsSchema } from "@/validations/contribution"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
+import {
+  lockNoteForStorageTransitionTx,
+  StorageLimitError,
+} from "@/lib/user/storage"
 
-export const EDITABLE_NOTE_STATUSES = NOTE_STATUS.filter(
+export const EDITABLE_NOTE_STATUSES: readonly NoteStatus[] = NOTE_STATUS.filter(
   (status) => status !== "REMOVED"
 )
 
@@ -89,19 +93,58 @@ export async function PATCH(
     updateData.status = isDraft ? "DRAFT" : "PENDING_REVIEW"
   }
 
-  const [updatedNote] = await db
-    .update(notes)
-    .set(updateData)
-    .where(
-      isAdminEdit
-        ? eq(notes.id, id)
-        : and(
-            eq(notes.id, id),
-            eq(notes.contributorId, user.id),
-            inArray(notes.status, EDITABLE_NOTE_STATUSES)
+  let updatedNote: { id: string; slug: string; status: NoteStatus } | undefined
+
+  try {
+    if (isAdminEdit) {
+      const result = await db
+        .update(notes)
+        .set(updateData)
+        .where(eq(notes.id, id))
+        .returning({ id: notes.id, slug: notes.slug, status: notes.status })
+      updatedNote = result[0]
+    } else {
+      updatedNote = await db.transaction(async (tx) => {
+        const nextStatus: NoteStatus = isDraft ? "DRAFT" : "PENDING_REVIEW"
+        const currentNote = await lockNoteForStorageTransitionTx(
+          tx,
+          id,
+          nextStatus
+        )
+
+        if (
+          !currentNote ||
+          currentNote.contributorId !== user.id ||
+          !EDITABLE_NOTE_STATUSES.includes(currentNote.status)
+        ) {
+          return undefined
+        }
+
+        const [updated] = await tx
+          .update(notes)
+          .set(updateData)
+          .where(
+            and(
+              eq(notes.id, id),
+              eq(notes.contributorId, user.id),
+              eq(notes.status, currentNote.status)
+            )
           )
-    )
-    .returning({ id: notes.id, slug: notes.slug, status: notes.status })
+          .returning({ id: notes.id, slug: notes.slug, status: notes.status })
+
+        return updated
+      })
+    }
+  } catch (error) {
+    if (error instanceof StorageLimitError) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: 507 }
+      )
+    }
+
+    throw error
+  }
 
   if (!updatedNote) {
     return NextResponse.json(
@@ -114,6 +157,7 @@ export async function PATCH(
     )
   }
 
+  revalidatePath("/profile", "layout")
   revalidatePath("/profile/contributions")
   revalidatePath("/profile/notes")
   revalidatePath(`/profile/contributions/${id}`)

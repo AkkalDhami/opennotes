@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
 
 import {
   CreateNoteError,
@@ -101,6 +102,8 @@ export async function POST(request: NextRequest) {
       formData,
     })
 
+    revalidatePath("/profile", "layout")
+
     return NextResponse.json(
       {
         success: true,
@@ -124,7 +127,9 @@ export async function POST(request: NextRequest) {
           ? 409
           : error.code === "VALIDATION_ERROR"
             ? 400
-            : 502
+            : error.code === "STORAGE_LIMIT_EXCEEDED"
+              ? 507
+              : 502
 
       return NextResponse.json(
         {

@@ -9,6 +9,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
 import { users } from "./user.schema"
 import { timestamps, tsvector } from "./schema.helper"
 
@@ -83,8 +84,9 @@ export const notes = pgTable(
 
     ...timestamps,
     publishedAt: timestamp("published_at"),
-    tags: text("tags").array().default([]),
+    tags: text("tags").array().default([]).notNull(),
 
+    // Populated by notes_search_vector_trg; see src/db/sql/notes-search.sql.
     searchVector: tsvector("search_vector"),
   },
   (t) => [
@@ -95,6 +97,27 @@ export const notes = pgTable(
     index("notes_category_idx").on(t.category),
     index("notes_contributor_idx").on(t.contributorId),
     index("notes_file_hash_idx").on(t.fileHash),
+    index("notes_search_vector_idx").using("gin", t.searchVector),
+    index("notes_title_trgm_idx").using(
+      "gin",
+      sql`notes_normalize_search_text(${t.title}) gin_trgm_ops`
+    ),
+    index("notes_topic_trgm_idx").using(
+      "gin",
+      sql`notes_normalize_search_text(coalesce(${t.topic}, '')) gin_trgm_ops`
+    ),
+    index("notes_subject_trgm_idx").using(
+      "gin",
+      sql`notes_normalize_search_text(${t.subject}) gin_trgm_ops`
+    ),
+    index("notes_category_trgm_idx").using(
+      "gin",
+      sql`notes_normalize_search_text(${t.category}) gin_trgm_ops`
+    ),
+    index("notes_course_trgm_idx").using(
+      "gin",
+      sql`notes_normalize_search_text(${t.course}) gin_trgm_ops`
+    ),
   ]
 )
 

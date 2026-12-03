@@ -98,3 +98,18 @@ export const cleanupOrphanedNoteFile = async (
     )
   }
 }
+
+export const downloadFromStorage = async (fileId: string): Promise<Buffer> => {
+  const file = await imagekitClient.files.get(fileId)
+  if (!file || !file.url) {
+    throw new Error(`File not found: ${fileId}`)
+  }
+
+  const response = await fetch(file.url)
+  if (!response.ok) {
+    throw new Error(`Failed to download file: ${response.statusText}`)
+  }
+
+  const arrayBuffer = await response.arrayBuffer()
+  return Buffer.from(arrayBuffer)
+}
