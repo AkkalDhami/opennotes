@@ -239,15 +239,6 @@ export default async function ContributorDetailPage({
           </div>
         </div>
 
-        {contributor.bio && (
-          <div className="space-y-1">
-            <h4 className="text-lg font-medium text-foreground">Bio:</h4>
-            <p className="mt-1 max-w-md text-base text-muted-foreground">
-              {contributor.bio}
-            </p>
-          </div>
-        )}
-
         {contributor.subjects.length > 0 && (
           <div className="space-y-1">
             <h4 className="text-lg font-medium text-foreground">Subjects:</h4>

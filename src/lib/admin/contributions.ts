@@ -28,6 +28,7 @@ async function fetchNoteOrThrow(noteId: string) {
 }
 
 function revalidateAll(noteId: string) {
+  revalidatePath("/profile", "layout")
   for (const path of getRevalidatePaths(noteId)) {
     revalidatePath(path)
   }

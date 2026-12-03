@@ -1,15 +1,40 @@
 import "server-only"
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 
-import { db, notes, users } from "@/db"
-import { PublicNote } from "@/types/note"
+import { bookmarks, db, notes, users } from "@/db"
+import type {
+  ContributorPublishedNotesResult,
+  NoteSort,
+} from "@/types/contributor"
+import type { PublicNote } from "@/types/note"
+import { CONTRIBUTOR_SCORE } from "@/constants/badge.constants"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
+import { calculateScore } from "@/lib/contributors/scoring"
 
 export const CONTRIBUTORS_PER_PAGE = 20
 export const TOP_CONTRIBUTORS_COUNT = 3
 const CONTRIBUTOR_NOTES_PER_PAGE = 12
 
-export type ContributorSort = "contributions" | "recent" | "name"
+export type ContributorSort =
+  | "contributions"
+  | "recent"
+  | "name"
+  | "most-notes"
+  | "most-downloads"
+  | "most-views"
+  | "most-bookmarks"
+  | "name-desc"
+
+export const VALID_CONTRIBUTOR_SORTS: readonly ContributorSort[] = [
+  "contributions",
+  "recent",
+  "name",
+  "most-notes",
+  "most-downloads",
+  "most-views",
+  "most-bookmarks",
+  "name-desc",
+]
 
 export interface ContributorListItem {
   id: string
@@ -17,6 +42,10 @@ export interface ContributorListItem {
   username: string
   avatarUrl: string | null
   publishedNoteCount: number
+  downloads: number
+  views: number
+  bookmarks: number
+  score: number
   joinedAt: Date
   topSubject: string | null
 }
@@ -33,7 +62,6 @@ export interface ContributorDetail {
   username: string
   email: string
   avatarUrl: string | null
-  bio: string | null
   joinedAt: Date
   publishedNoteCount: number
   subjects: string[]
@@ -63,16 +91,21 @@ export async function getContributorStats(): Promise<ContributorStats> {
 }
 
 /**
- * Subquery: one row per contributor with their PUBLISHED note count.
- * Reused everywhere so "who counts as a contributor" is defined in one place.
+ * Subquery: one row per contributor with their PUBLISHED contribution counts
+ * and score. Reused so contributor eligibility and leaderboard ordering stay
+ * consistent across queries.
  */
 function publishedCountsSubquery() {
-  return db
+  const noteCounts = db
     .select({
       contributorId: notes.contributorId,
-      publishedNoteCount: sql<number>`count(${notes.id})`.as(
+      publishedNoteCount: sql<number>`count(${notes.id})::int`.as(
         "published_note_count"
       ),
+      downloads: sql<number>`coalesce(sum(${notes.downloadCount}), 0)::int`.as(
+        "downloads"
+      ),
+      views: sql<number>`coalesce(sum(${notes.viewCount}), 0)::int`.as("views"),
       publishedNoteAt: sql<Date>`max(${notes.publishedAt})`.as(
         "published_note_at"
       ),
@@ -80,6 +113,41 @@ function publishedCountsSubquery() {
     .from(notes)
     .where(eq(notes.status, "PUBLISHED"))
     .groupBy(notes.contributorId)
+    .as("note_counts")
+
+  const bookmarkCounts = db
+    .select({
+      contributorId: notes.contributorId,
+      bookmarks: sql<number>`count(${bookmarks.noteId})::int`.as("bookmarks"),
+    })
+    .from(bookmarks)
+    .innerJoin(notes, eq(bookmarks.noteId, notes.id))
+    .where(eq(notes.status, "PUBLISHED"))
+    .groupBy(notes.contributorId)
+    .as("bookmark_counts")
+
+  const bookmarkCount = sql<number>`coalesce(${bookmarkCounts.bookmarks}, 0)::int`
+
+  return db
+    .select({
+      contributorId: noteCounts.contributorId,
+      publishedNoteCount: noteCounts.publishedNoteCount,
+      downloads: noteCounts.downloads,
+      views: noteCounts.views,
+      bookmarks: bookmarkCount.as("bookmarks"),
+      publishedNoteAt: noteCounts.publishedNoteAt,
+      score: sql<number>`round(
+        ${noteCounts.publishedNoteCount} * ${CONTRIBUTOR_SCORE.PUBLISHED_NOTE}::numeric
+        + ${noteCounts.downloads} * ${CONTRIBUTOR_SCORE.DOWNLOAD}::numeric
+        + ${noteCounts.views} * ${CONTRIBUTOR_SCORE.VIEW}::numeric
+        + ${bookmarkCount} * ${CONTRIBUTOR_SCORE.BOOKMARK}::numeric
+      )`.as("score"),
+    })
+    .from(noteCounts)
+    .leftJoin(
+      bookmarkCounts,
+      eq(noteCounts.contributorId, bookmarkCounts.contributorId)
+    )
     .as("contributor_counts")
 }
 
@@ -124,8 +192,8 @@ async function getTopSubjectsForUsers(
 }
 
 /**
- * Top N contributors by published note count, deterministic tiebreak on
- * username so ties don't reshuffle between renders.
+ * Top N contributors by contribution points, with deterministic tiebreaks so
+ * equal scores don't reshuffle between renders.
  */
 export async function getTopContributors(): Promise<ContributorListItem[]> {
   try {
@@ -139,23 +207,43 @@ export async function getTopContributors(): Promise<ContributorListItem[]> {
         avatarUrl: users.avatarUrl,
         joinedAt: users.createdAt,
         publishedNoteCount: counts.publishedNoteCount,
+        downloads: counts.downloads,
+        views: counts.views,
+        bookmarks: counts.bookmarks,
       })
       .from(counts)
       .innerJoin(users, eq(counts.contributorId, users.id))
       .orderBy(
-        desc(counts.publishedNoteCount),
-        asc(users.username),
-        desc(counts.publishedNoteAt)
+        desc(counts.score),
+        desc(counts.downloads),
+        desc(counts.bookmarks),
+        asc(users.username)
       )
       .limit(TOP_CONTRIBUTORS_COUNT)
 
     const topSubjects = await getTopSubjectsForUsers(rows.map((r) => r.id))
 
-    return rows.map((r) => ({
-      ...r,
-      publishedNoteCount: Number(r.publishedNoteCount),
-      topSubject: topSubjects.get(r.id) ?? null,
-    }))
+    return rows.map((row) => {
+      const publishedNoteCount = Number(row.publishedNoteCount)
+      const downloads = Number(row.downloads)
+      const views = Number(row.views)
+      const bookmarks = Number(row.bookmarks)
+
+      return {
+        ...row,
+        publishedNoteCount,
+        downloads,
+        views,
+        bookmarks,
+        score: calculateScore({
+          publishedNotes: publishedNoteCount,
+          downloads,
+          views,
+          bookmarks,
+        }),
+        topSubject: topSubjects.get(row.id) ?? null,
+      }
+    })
   } catch (error) {
     console.error("getTopContributors failed:", error)
     throw error
@@ -199,12 +287,36 @@ export async function getContributors({
       )
     : undefined
 
-  const orderBy =
-    sort === "recent"
-      ? [desc(users.createdAt), asc(users.username)]
-      : sort === "name"
-        ? [asc(users.name), asc(users.username)]
-        : [desc(counts.publishedNoteCount), asc(users.username)]
+  const orderBy = (() => {
+    switch (sort) {
+      case "recent":
+        return [desc(users.createdAt), asc(users.username)]
+      case "name":
+        return [asc(users.name), asc(users.username)]
+      case "name-desc":
+        return [desc(users.name), asc(users.username)]
+      case "most-notes":
+        return [
+          desc(counts.publishedNoteCount),
+          desc(counts.score),
+          asc(users.username),
+        ]
+      case "most-downloads":
+        return [desc(counts.downloads), desc(counts.score), asc(users.username)]
+      case "most-views":
+        return [desc(counts.views), desc(counts.score), asc(users.username)]
+      case "most-bookmarks":
+        return [desc(counts.bookmarks), desc(counts.score), asc(users.username)]
+      case "contributions":
+      default:
+        return [
+          desc(counts.score),
+          desc(counts.downloads),
+          desc(counts.bookmarks),
+          asc(users.username),
+        ]
+    }
+  })()
 
   const [rows, totalRow] = await Promise.all([
     db
@@ -215,6 +327,9 @@ export async function getContributors({
         avatarUrl: users.avatarUrl,
         joinedAt: users.createdAt,
         publishedNoteCount: counts.publishedNoteCount,
+        downloads: counts.downloads,
+        views: counts.views,
+        bookmarks: counts.bookmarks,
       })
       .from(counts)
       .innerJoin(users, eq(counts.contributorId, users.id))
@@ -235,11 +350,27 @@ export async function getContributors({
   const topSubjects = await getTopSubjectsForUsers(rows.map((r) => r.id))
 
   return {
-    contributors: rows.map((r) => ({
-      ...r,
-      publishedNoteCount: Number(r.publishedNoteCount),
-      topSubject: topSubjects.get(r.id) ?? null,
-    })),
+    contributors: rows.map((row) => {
+      const publishedNoteCount = Number(row.publishedNoteCount)
+      const downloads = Number(row.downloads)
+      const views = Number(row.views)
+      const bookmarks = Number(row.bookmarks)
+
+      return {
+        ...row,
+        publishedNoteCount,
+        downloads,
+        views,
+        bookmarks,
+        score: calculateScore({
+          publishedNotes: publishedNoteCount,
+          downloads,
+          views,
+          bookmarks,
+        }),
+        topSubject: topSubjects.get(row.id) ?? null,
+      }
+    }),
     totalCount,
     totalPages,
     page: safePage,
@@ -263,7 +394,6 @@ export async function getContributorByUsername(
       username: users.username,
       email: users.email,
       avatarUrl: users.avatarUrl,
-      bio: users.bio,
       joinedAt: users.createdAt,
       publishedNoteCount: counts.publishedNoteCount,
     })
@@ -294,78 +424,84 @@ export async function getContributorByUsername(
  */
 export async function getContributorPublishedNotes(
   contributorId: string,
-  page = 1
-): Promise<{
-  notes: PublicNote[]
-  totalCount: number
-  totalPages: number
-}> {
+  page = 1,
+  sort: NoteSort = "newest"
+): Promise<ContributorPublishedNotesResult & { totalCount: number }> {
   const safePage = Math.max(1, page)
+  const orderBy =
+    sort === "oldest"
+      ? [asc(notes.publishedAt), asc(notes.id)]
+      : sort === "most_downloaded"
+        ? [desc(notes.downloadCount), desc(notes.publishedAt), asc(notes.id)]
+        : sort === "most_viewed"
+          ? [desc(notes.viewCount), desc(notes.publishedAt), asc(notes.id)]
+          : [desc(notes.publishedAt), asc(notes.id)]
 
   const user = await getCurrentUser()
 
-  const [rows, totalRow] = await Promise.all([
-    db
-      .select({
-        id: notes.id,
-        slug: notes.slug,
-        title: notes.title,
-        description: notes.description,
-        subject: notes.subject,
-        category: notes.category,
-        educationLevel: notes.educationLevel,
-        grade: notes.grade,
-        publishedAt: notes.publishedAt,
-        lastModifiedAt: notes.updatedAt,
-        downloadCount: notes.downloadCount,
-        academicYear: notes.academicYear,
-        tags: notes.tags,
-        pageCount: notes.pageCount,
-        fileSizeBytes: notes.fileSizeBytes,
-        course: notes.course,
-        topic: notes.topic,
-        contributorId: users.id,
-        contributorName: users.name,
-        contributorUsername: users.username,
-        contributorAvatarUrl: users.avatarUrl,
+  const rows = await db
+    .select({
+      id: notes.id,
+      slug: notes.slug,
+      title: notes.title,
+      description: notes.description,
+      subject: notes.subject,
+      category: notes.category,
+      educationLevel: notes.educationLevel,
+      grade: notes.grade,
+      publishedAt: notes.publishedAt,
+      lastModifiedAt: notes.updatedAt,
+      downloadCount: notes.downloadCount,
+      academicYear: notes.academicYear,
+      tags: notes.tags,
+      pageCount: notes.pageCount,
+      fileSizeBytes: notes.fileSizeBytes,
+      course: notes.course,
+      topic: notes.topic,
+      contributorId: users.id,
+      contributorName: users.name,
+      contributorUsername: users.username,
+      contributorAvatarUrl: users.avatarUrl,
 
-        sourceType: notes.sourceType,
-        sourceUrl: notes.sourceUrl,
-        originalAuthor: notes.originalAuthor,
-        viewCount: notes.viewCount,
+      sourceType: notes.sourceType,
+      sourceUrl: notes.sourceUrl,
+      originalAuthor: notes.originalAuthor,
+      viewCount: notes.viewCount,
+      totalCount: sql<number>`count(*) over()`.mapWith(Number),
 
-        isBookmarked: user
-          ? sql<boolean>`EXISTS (
+      isBookmarked: user
+        ? sql<boolean>`EXISTS (
           SELECT 1
           FROM bookmarks b
           WHERE b.note_id = ${notes.id}
             AND b.user_id = ${user.id}
         )`
-          : sql<boolean>`false`,
-      })
-      .from(notes)
-      .innerJoin(users, eq(notes.contributorId, users.id))
-      .where(
-        and(
-          eq(notes.contributorId, contributorId),
-          eq(notes.status, "PUBLISHED")
-        )
-      )
-      .orderBy(desc(notes.publishedAt))
-      .limit(CONTRIBUTOR_NOTES_PER_PAGE)
-      .offset((safePage - 1) * CONTRIBUTOR_NOTES_PER_PAGE),
-    db
-      .select({ total: sql<number>`count(*)` })
-      .from(notes)
-      .where(
-        and(
-          eq(notes.contributorId, contributorId),
-          eq(notes.status, "PUBLISHED")
-        )
-      ),
-  ])
+        : sql<boolean>`false`,
+    })
+    .from(notes)
+    .innerJoin(users, eq(notes.contributorId, users.id))
+    .where(
+      and(eq(notes.contributorId, contributorId), eq(notes.status, "PUBLISHED"))
+    )
+    .orderBy(...orderBy)
+    .limit(CONTRIBUTOR_NOTES_PER_PAGE)
+    .offset((safePage - 1) * CONTRIBUTOR_NOTES_PER_PAGE)
 
-  const totalCount = Number(totalRow[0]?.total ?? 0)
+  const totalCount =
+    rows[0]?.totalCount ??
+    Number(
+      (
+        await db
+          .select({ total: sql<number>`count(*)` })
+          .from(notes)
+          .where(
+            and(
+              eq(notes.contributorId, contributorId),
+              eq(notes.status, "PUBLISHED")
+            )
+          )
+      )[0]?.total ?? 0
+    )
 
   return {
     notes: rows.map((r) => ({

@@ -1,6 +1,7 @@
 import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
 
 import { AdminSidebar } from "@/components/layouts/admin-sidebar"
+import { SearchBox, SearchBoxProvider } from "@/components/search/search-box"
 import { ThemeToggle } from "@/components/shared/theme-toggle"
 
 import { Separator } from "@/components/ui/separator"
@@ -39,32 +40,36 @@ export default async function AdminLayout({
   }
 
   return (
-    <SidebarProvider>
-      <AdminSidebar
-        user={{
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          avatar: user.avatar,
-          avatarId: user.avatarId,
-          role: user.role,
-          username: user.username,
-          bio: user.bio,
-          emailVerified: user.emailVerified ?? false,
-        }}
-      />
-      <SidebarInset>
-        <header className="sticky top-0 right-0 left-0 z-50 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background pr-6">
-          <div className="flex items-center gap-4 px-3">
-            <SidebarTrigger />
-            <Separator orientation="vertical" className="mt-2 h-4" />
-            <AdminBreadcrumb />
-          </div>
+    <SearchBoxProvider scope="admin">
+      <SidebarProvider>
+        <AdminSidebar
+          user={{
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            avatar: user.avatar,
+            avatarId: user.avatarId,
+            role: user.role,
+            username: user.username,
+            emailVerified: user.emailVerified ?? false,
+          }}
+        />
+        <SidebarInset>
+          <header className="sticky top-0 right-0 left-0 z-50 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background pr-6">
+            <div className="flex items-center gap-4 px-3">
+              <SidebarTrigger />
+              <Separator orientation="vertical" className="mt-2 h-4" />
+              <AdminBreadcrumb />
+            </div>
 
-          <ThemeToggle />
-        </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+            <div className="flex items-center gap-2">
+              <SearchBox compact />
+              <ThemeToggle />
+            </div>
+          </header>
+          <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </SearchBoxProvider>
   )
 }

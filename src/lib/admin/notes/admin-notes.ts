@@ -22,6 +22,7 @@ import {
   UnpublishNoteInput,
 } from "@/validations/admin-notes"
 import { requireAdmin } from "@/lib/auth/require-admin"
+import { lockNoteForStorageTransitionTx } from "@/lib/user/storage"
 
 export interface ActionResult {
   success: boolean
@@ -69,6 +70,37 @@ async function logModeration(
     .values({ noteId, adminId, action, reason })
 }
 
+async function returnNoteToPendingReview(
+  noteId: string,
+  adminId: string,
+  action: "restore" | "unpublish",
+  reason: string | null
+) {
+  return db.transaction(async (tx) => {
+    const note = await lockNoteForStorageTransitionTx(
+      tx,
+      noteId,
+      "PENDING_REVIEW"
+    )
+    if (!note) throw new Error("This note no longer exists.")
+
+    assertTransition(action, note.status)
+
+    await tx
+      .update(notes)
+      .set({ status: "PENDING_REVIEW", updatedAt: new Date() })
+      .where(eq(notes.id, noteId))
+    await tx.insert(noteModerationEvents).values({
+      noteId,
+      adminId,
+      action: action === "restore" ? "RESTORE" : "UNPUBLISH",
+      reason,
+    })
+
+    return note
+  })
+}
+
 function toActionResult(fn: () => Promise<void>): Promise<ActionResult> {
   return fn()
     .then(() => ({ success: true }))
@@ -98,6 +130,7 @@ export async function publishAdminNote(
     await logModeration(noteId, admin.id, "PUBLISH", null)
 
     revalidatePath("/admin/notes")
+    revalidatePath("/profile", "layout")
     revalidatePath(`/notes/${note.slug}`)
   })
 }
@@ -137,6 +170,7 @@ export async function removeAdminNote(
     await logModeration(noteId, admin.id, "REMOVE", reason ?? null)
 
     revalidatePath("/admin/notes")
+    revalidatePath("/profile", "layout")
     revalidatePath(`/notes/${note.slug}`)
   })
 }
@@ -147,17 +181,12 @@ export async function restoreAdminNote(
   return toActionResult(async () => {
     const { noteId } = restoreNoteSchema.parse(input)
     const admin = await requireAdmin()
-    const note = await loadNoteOrThrow(noteId)
-    assertTransition("restore", note.status)
 
     // Restoring returns the note to review rather than silently republishing it.
-    await db
-      .update(notes)
-      .set({ status: "PENDING_REVIEW", updatedAt: new Date() })
-      .where(eq(notes.id, noteId))
-    await logModeration(noteId, admin.id, "RESTORE", null)
+    await returnNoteToPendingReview(noteId, admin.id, "restore", null)
 
     revalidatePath("/admin/notes")
+    revalidatePath("/profile", "layout")
   })
 }
 
@@ -167,16 +196,15 @@ export async function unpublishAdminNote(
   return toActionResult(async () => {
     const { noteId, reason } = unpublishNoteSchema.parse(input)
     const admin = await requireAdmin()
-    const note = await loadNoteOrThrow(noteId)
-    assertTransition("unpublish", note.status)
-
-    await db
-      .update(notes)
-      .set({ status: "PENDING_REVIEW", updatedAt: new Date() })
-      .where(eq(notes.id, noteId))
-    await logModeration(noteId, admin.id, "UNPUBLISH", reason ?? null)
+    const note = await returnNoteToPendingReview(
+      noteId,
+      admin.id,
+      "unpublish",
+      reason ?? null
+    )
 
     revalidatePath("/admin/notes")
+    revalidatePath("/profile", "layout")
     revalidatePath(`/notes/${note.slug}`)
   })
 }

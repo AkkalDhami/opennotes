@@ -10,7 +10,6 @@ export interface AdminUser {
   id: string
   name: string | null
   username: string | null
-  bio: string | null
   email: string
   emailVerified: boolean | null
   avatar: string | null
@@ -77,7 +76,6 @@ export async function getUsers({
         id: users.id,
         name: users.name,
         username: users.username,
-        bio: users.bio,
         email: users.email,
         emailVerified: users.emailVerified,
         avatar: users.avatarUrl,
