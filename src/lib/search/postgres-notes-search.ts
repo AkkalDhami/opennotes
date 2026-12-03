@@ -270,6 +270,12 @@ function buildOrderBy(sort: SearchSort, scoreExpr: SQL<number> | null): SQL[] {
       ]
     case "views":
       return [desc(notes.viewCount), desc(notes.publishedAt), desc(notes.id)]
+    case "updated":
+      return [desc(notes.updatedAt), desc(notes.publishedAt), desc(notes.id)]
+    case "az":
+      return [asc(sql`lower(${notes.title})`), asc(notes.id)]
+    case "za":
+      return [desc(sql`lower(${notes.title})`), desc(notes.id)]
     case "oldest":
       return [asc(notes.publishedAt), asc(notes.id)]
     case "newest":

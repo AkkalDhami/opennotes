@@ -21,7 +21,7 @@ import { Route } from "next"
 import { BorderBeam } from "@/components/ui/border-beam"
 import { useSearchBox } from "@/components/search/search-box"
 import type { NoteSuggestion } from "@/lib/search/search-types"
-import { Kbd } from "../ui/kbd"
+import { Kbd } from "@/components/ui/kbd"
 
 interface HeroSearchProps {
   className?: string

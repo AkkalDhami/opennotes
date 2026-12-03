@@ -18,9 +18,10 @@ async function distinctColumn<T extends AnyPgColumn>(
   column: T
 ): Promise<{ value: string; label: string }[]> {
   const rows = await db
-    .selectDistinct({ value: column })
+    .select({ value: column })
     .from(notes)
     .where(sql`${eq(notes.status, "PUBLISHED")} AND ${isNotNull(column)}`)
+    .groupBy(column)
     .orderBy(column)
 
   return rows

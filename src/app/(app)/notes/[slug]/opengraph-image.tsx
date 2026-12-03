@@ -7,6 +7,12 @@ import { eq } from "drizzle-orm"
 import { db, notes, users } from "@/db"
 
 import { APP_NAME } from "@/constants/app.constants"
+import {
+  getCourseName,
+  getEducationLevelName,
+  getGradeName,
+  getSubjectName,
+} from "@/utils/get-edu-name"
 export const runtime = "edge"
 
 export const alt = APP_NAME
@@ -14,13 +20,6 @@ export const alt = APP_NAME
 export const size = {
   width: 1200,
   height: 630,
-}
-
-const slugToTitle = (slug: string): string => {
-  return slug
-    .trim()
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
 export const contentType = "image/png"
@@ -148,13 +147,13 @@ export default async function OpenGraphImage({ params }: Props) {
             marginBottom: 22,
           }}
         >
-          {slugToTitle(note.educationLevel)}
+          {getEducationLevelName(note.educationLevel)}
           <span style={{ margin: "0 10px", color: "#d1d5db" }}>•</span>
-          {slugToTitle(note.course)}
+          {getCourseName(note.course)}
           <span style={{ margin: "0 10px", color: "#d1d5db" }}>•</span>
-          {slugToTitle(note.subject)}
+          {getSubjectName(note.subject)}
           <span style={{ margin: "0 10px", color: "#d1d5db" }}>•</span>
-          {slugToTitle(note.grade).toUpperCase()}
+          {getGradeName(note.grade)}
         </div>
 
         {/* Title */}

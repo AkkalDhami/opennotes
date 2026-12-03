@@ -1,21 +1,16 @@
 import "server-only"
 
-import { db, downloads, notes, users } from "@/db"
-import { and, eq, gte, sql } from "drizzle-orm"
+import { db, notes, users } from "@/db"
+import { eq, sql } from "drizzle-orm"
 import { PublicNote } from "@/types/note"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 
 const DEFAULT_LIMIT = 12
-const TRENDING_DAYS = 30
 
 export async function getTrendingNotes(
   limit = DEFAULT_LIMIT
 ): Promise<PublicNote[]> {
   try {
-    const since = new Date()
-
-    since.setDate(since.getDate() - TRENDING_DAYS)
-
     const user = await getCurrentUser()
 
     const rows = await db
@@ -45,11 +40,7 @@ export async function getTrendingNotes(
         sourceType: notes.sourceType,
         sourceUrl: notes.sourceUrl,
         originalAuthor: notes.originalAuthor,
-        // Downloads during the last 30 days
         viewCount: notes.viewCount,
-        recentDownloads: sql<number>`
-          COUNT(${downloads.id})
-        `.as("recent_downloads"),
 
         isBookmarked: user
           ? sql<boolean>`EXISTS (
@@ -62,17 +53,10 @@ export async function getTrendingNotes(
       })
       .from(notes)
       .innerJoin(users, eq(notes.contributorId, users.id))
-      .leftJoin(
-        downloads,
-        and(eq(downloads.noteId, notes.id), gte(downloads.createdAt, since))
-      )
       .where(eq(notes.status, "PUBLISHED"))
-      .groupBy(notes.id, users.id)
       .orderBy(
         sql`
           (
-            COUNT(${downloads.id}) * 5
-            +
             LOG(GREATEST(${notes.downloadCount}, 1) + 1) * 2
             +
             CASE

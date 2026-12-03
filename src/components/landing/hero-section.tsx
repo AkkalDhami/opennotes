@@ -26,7 +26,15 @@ interface HeroSectionProps {
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
-const heroLines = [
+type HeroWord = {
+  text: string
+  fly?: boolean
+  lens?: boolean
+  highlight?: boolean
+  suffix?: string
+}
+
+const heroLines: HeroWord[][] = [
   [
     { text: "Share", fly: true },
     { text: "what" },
