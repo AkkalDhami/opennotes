@@ -1,6 +1,6 @@
 import "server-only"
 
-import { db, notes, downloads } from "@/db"
+import { db, notes } from "@/db"
 import { count, eq, sql } from "drizzle-orm"
 
 export type ContributorStats = {
@@ -39,13 +39,7 @@ export async function getContributorStats(
       `,
 
       totalDownloads: sql<number>`
-        coalesce((
-          select count(*)
-          from ${downloads}
-          inner join ${notes} n
-            on n.id = ${downloads.noteId}
-          where n.contributor_id = ${userId}
-        ), 0)
+        coalesce(sum(${notes.downloadCount}), 0)::int
       `,
     })
     .from(notes)

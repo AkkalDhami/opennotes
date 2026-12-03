@@ -15,7 +15,7 @@ export type TopContributor = {
 }
 
 export const getTopContributors = cache(
-  async (limit = 3): Promise<TopContributor[]> => {
+  async (limit = 5): Promise<TopContributor[]> => {
     const publishedCount = sql<string>`count(${notes.id}) filter (where ${notes.status} = 'PUBLISHED')`
     const totalDownloads = sql<string>`coalesce(sum(${notes.downloadCount}) filter (where ${notes.status} = 'PUBLISHED'), 0)`
 

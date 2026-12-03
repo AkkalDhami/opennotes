@@ -42,6 +42,7 @@ export async function removeReportedNote(
       }
     }
 
+    revalidatePath("/profile", "layout")
     revalidatePath("/admin/reports")
     revalidatePath("/admin/notes")
 
