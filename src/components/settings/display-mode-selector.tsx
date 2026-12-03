@@ -60,8 +60,8 @@ export function DisplayModeSelector() {
             onClick={() => toggleTheme(option.value)}
             className={cn(
               "rounded-lg border bg-card p-3 text-left transition-colors outline-none",
-              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              selected ? "border-primary ring-1 ring-primary" : "border-border"
+              "hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              selected ? "ring-2 ring-primary" : "border-border"
             )}
           >
             <div className="mb-3 overflow-hidden rounded-md border border-border">

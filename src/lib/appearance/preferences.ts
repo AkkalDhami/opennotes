@@ -2,8 +2,11 @@ import type { ThemeName } from "./themes"
 
 export type AppearanceMode = "light" | "dark" | "system"
 
+export type DarkModeVariant = "normal" | "pure-black"
+
 export type FontFamily =
   | "geist"
+  | "geist-serif"
   | "inter"
   | "manrope"
   | "dm-sans"
@@ -15,6 +18,8 @@ export type FontFamily =
   | "sora"
   | "figtree"
   | "outfit"
+  | "nunito"
+  | "literata"
   | "public-sans"
   | "bricolage-grotesque"
   | "montserrat"
@@ -33,7 +38,14 @@ export type FontFamily =
   | "serif"
   | "mono"
   | "instrument-sans"
+  | "google-sans"
+  | "google-sans-flex"
   | "instrument-serif"
+  | "satoshi"
+  | "roboto-serif"
+  | "cinzel"
+  | "spectral"
+  | "ibm-plex-serif"
 
 export type FontSize = "small" | "medium" | "large"
 
@@ -43,8 +55,10 @@ export type Density = "compact" | "comfortable" | "spacious"
 
 export interface AppearancePreferences {
   mode: AppearanceMode
+  darkModeVariant: DarkModeVariant
   theme: ThemeName
-  fontFamily: FontFamily
+  headingFont: FontFamily
+  bodyFont: FontFamily
   fontSize: FontSize
   radius: Radius
   density: Density
@@ -53,8 +67,10 @@ export interface AppearancePreferences {
 
 export const DEFAULT_PREFERENCES: AppearancePreferences = {
   mode: "system",
-  theme: "volt",
-  fontFamily: "geist",
+  darkModeVariant: "normal",
+  theme: "ember",
+  headingFont: "geist-serif",
+  bodyFont: "geist",
   fontSize: "medium",
   radius: "default",
   density: "comfortable",
@@ -65,7 +81,7 @@ export const RADIUS_REM: Record<Radius, number> = {
   none: 0,
   compact: 0.375,
   default: 0.5,
-  rounded: 0.75,
+  rounded: 1,
 }
 
 export const FONT_SIZE_PX: Record<FontSize, number> = {
@@ -76,6 +92,7 @@ export const FONT_SIZE_PX: Record<FontSize, number> = {
 
 export const FONT_LABELS: Record<FontFamily, string> = {
   geist: "Geist",
+  "geist-serif": "Geist Serif",
   inter: "Inter",
   manrope: "Manrope",
   "instrument-sans": "Instrument Sans",
@@ -95,7 +112,7 @@ export const FONT_LABELS: Record<FontFamily, string> = {
   lora: "Lora",
   merriweather: "Merriweather",
   "playfair-display": "Playfair Display",
-  "source-serif-pro": "Source Serif Pro",
+  "source-serif-pro": "Source Serif 4",
   fraunces: "Fraunces",
   "geist-mono": "Geist Mono",
   "jetbrains-mono": "JetBrains Mono",
@@ -106,53 +123,85 @@ export const FONT_LABELS: Record<FontFamily, string> = {
   "ibm-plex-mono": "IBM Plex Mono",
   serif: "Serif",
   mono: "Monospace",
+  "google-sans": "Google Sans",
+  satoshi: "Satoshi",
+  literata: "Literata",
+  "google-sans-flex": "Google Sans Flex",
+  "ibm-plex-serif": "IBM Plex Serif",
+  "roboto-serif": "Roboto Serif",
+  cinzel: "Cinzel",
+  spectral: "Spectral",
+  nunito: "Nunito",
 }
 
-export type FontCategory = "sans" | "serif" | "mono"
+export type FontCategory = "heading" | "body"
 
 export const CATEGORY_LABELS: Record<FontCategory, string> = {
-  sans: "Sans Serif",
-  serif: "Serif",
-  mono: "Monospace",
+  heading: "Heading",
+  body: "Body",
 }
 
 export const FONT_CATEGORIES: Record<FontCategory, FontFamily[]> = {
-  sans: [
+  heading: [
+    "geist-serif",
+    "literata",
+    "playfair-display",
+    "spectral",
+    "lora",
+    "fraunces",
+    "instrument-serif",
+    "source-serif-pro",
+    "ibm-plex-serif",
+    "roboto-serif",
+    "cinzel",
+    "merriweather",
+    "satoshi",
     "geist",
     "inter",
     "manrope",
-    // "dm-sans",
-    // "source-sans",
-    // "roboto",
-    // "open-sans",
+    "google-sans",
+    "google-sans-flex",
     "plus-jakarta-sans",
     "space-grotesk",
-    "sora",
     "figtree",
-    // "outfit",
-    // "public-sans",
-    "bricolage-grotesque",
-    "montserrat",
+    "outfit",
+    "public-sans",
     "instrument-sans",
+    "montserrat",
+    "nunito",
   ],
-  serif: [
-    // "serif",
-    "lora",
-    "merriweather",
-    "instrument-serif",
+  body: [
+    "geist",
+    "inter",
+    "satoshi",
+    "figtree",
+    "outfit",
+    "google-sans",
+    "manrope",
+    "nunito",
+    "instrument-sans",
+    "google-sans-flex",
+    "dm-sans",
+    "source-sans",
+    "public-sans",
+    "roboto",
+    "open-sans",
+    "plus-jakarta-sans",
+    "space-grotesk",
+    "montserrat",
+    "sora",
+    "bricolage-grotesque",
+    "geist-serif",
     "playfair-display",
+    "literata",
+    "roboto-serif",
+    "instrument-serif",
+    "cinzel",
+    "ibm-plex-serif",
     "source-serif-pro",
     "fraunces",
-  ],
-  mono: [
-    "mono",
-    "geist-mono",
-    "jetbrains-mono",
-    "fira-code",
-    "roboto-mono",
-    "source-code-pro",
-    "space-mono",
-    "ibm-plex-mono",
+    "spectral",
+    "lora",
   ],
 }
 
@@ -203,6 +252,23 @@ export const DISPLAY_MODE_OPTIONS: {
     value: "system",
     label: "Use device setting",
     description: "Match your system preference",
+  },
+]
+
+export const DARK_MODE_VARIANT_OPTIONS: {
+  value: DarkModeVariant
+  label: string
+  description: string
+}[] = [
+  {
+    value: "normal",
+    label: "Normal",
+    description: "Standard dark theme colors",
+  },
+  {
+    value: "pure-black",
+    label: "Pure Black",
+    description: "True black background for OLED screens",
   },
 ]
 

@@ -9,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary bg-linear-to-b from-white/20 via-transparent to-black/15 text-primary-foreground antialiased shadow-[inset_0_1px_0_0_rgba(255,255,255,0.5),inset_0_-2px_4px_0_rgba(0,0,0,0.25)] duration-150 ease-out hover:brightness-110 active:brightness-95",
+          "border-transparent bg-primary bg-linear-to-b from-white/20 via-transparent to-black/15 text-primary-foreground antialiased shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),inset_0_-2px_4px_0_rgba(0,0,0,0.25)] duration-150 ease-out hover:brightness-110 active:brightness-95",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         success: "bg-green-500 text-background hover:bg-green-600",
@@ -21,7 +21,7 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
         brand:
-          "rounded-full border-transparent bg-primary bg-linear-to-b from-white/20 via-transparent to-black/15 text-primary-foreground antialiased shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),inset_0_-2px_4px_0_rgba(0,0,0,0.25)] duration-150 ease-out hover:brightness-110 active:brightness-95",
+          "active:scale-[0.985]disabled:pointer-events-none inline-flex shrink-0 items-center justify-center rounded-lg bg-primary font-medium whitespace-nowrap text-primary-foreground shadow-[inset_0_1px_0_#ffffff24,inset_0_1px_2px_-.5px_#ffffff1f,inset_0_8px_24px_-4px_#ffffff1a,inset_0_-4px_12px_-4px_#ffffff0f,0_.5px_.5px_#00000014,0_2px_2px_-1px_#00000014,0_3px_3px_-1.5px_#00000014,0_5px_5px_-2.5px_#00000012,0_8px_8px_-3px_#0000000f,0_12px_12px_-6px_#0000000d] transition-[box-shadow,scale] duration-500 ease-out outline-none select-none hover:shadow-[inset_0_1px_0_#ffffff45,inset_0_1px_2px_-.5px_#ffffff3d,inset_0_8px_24px_-4px_#ffffff38,inset_0_-4px_12px_-4px_#ffffff26,0_.5px_.5px_#00000014,0_2px_2px_-1px_#00000014,0_3px_3px_-1.5px_#00000014,0_5px_5px_-2.5px_#00000012,0_8px_8px_-3px_#0000000f,0_12px_12px_-6px_#0000000d] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 disabled:opacity-50 motion-reduce:transition-none",
       },
       size: {
         default:

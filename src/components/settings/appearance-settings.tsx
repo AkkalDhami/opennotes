@@ -3,7 +3,7 @@
 import { DENSITY_TOKENS } from "@/lib/appearance/preferences"
 import { SettingsSection } from "./settings-section"
 import { DisplayModeSelector } from "./display-mode-selector"
-import { ThemeSelector } from "./theme-selector"
+import { ThemeSelector, DarkModeVariantSelector } from "./theme-selector"
 import { TypographySettings } from "./typography-settings"
 import { InterfaceSettings } from "./interface-settings"
 import { AccessibilitySettings } from "./accessibility-settings"
@@ -21,7 +21,7 @@ export function AppearanceSettings() {
           <DisplayModeSelector />
         </SettingsSection>
 
-        <SettingsSection title="Color theme">
+        <SettingsSection title="Color theme" cta={<DarkModeVariantSelector />}>
           <ThemeSelector />
         </SettingsSection>
 

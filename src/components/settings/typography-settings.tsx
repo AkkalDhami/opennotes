@@ -11,13 +11,22 @@ export function TypographySettings() {
   const setFontSize = useAppearanceStore((s) => s.setFontSize)
 
   return (
-    <SettingsSection title="Typography" className="hidden">
+    <SettingsSection
+      title="Typography"
+      description="Choose separate fonts for headings and body text."
+    >
       <div className="space-y-5">
         <div>
           <label className="mb-2 block text-sm font-medium text-card-foreground">
-            Font family
+            Heading font
           </label>
-          <FontSelector />
+          <FontSelector category="heading" />
+        </div>
+        <div>
+          <label className="mb-2 block text-sm font-medium text-card-foreground">
+            Body font
+          </label>
+          <FontSelector category="body" />
         </div>
         <div>
           <span className="mb-2 block text-sm font-medium text-card-foreground">
