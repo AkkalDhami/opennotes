@@ -1,15 +1,23 @@
 import type { Metadata, Route } from "next"
-import { links, externalLinkProps } from "@/lib/feedback-links"
+import {
+  createEmailLinks,
+  externalLinkProps,
+  githubLinks,
+} from "@/lib/feedback-links"
+import { env } from "@/configs/env"
 import { Container } from "@/components/ui/container"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { PageHeader } from "@/components/shared/page-header"
+import { SubHeading } from "@/components/ui/sub-heading"
+
+const emailLinks = createEmailLinks(env.ADMIN_EMAIL)
 
 export const metadata: Metadata = {
   title: "Help & Feedback",
   description:
-    "Pick the channel that fits. GitHub channels are public, so never post personal information there. Use email for anything private.",
+    "Email is the primary way to get help or share feedback. GitHub channels are optional and public.",
 }
 
 type Channel = {
@@ -20,65 +28,107 @@ type Channel = {
   external: boolean
 }
 
-const publicChannels: Channel[] = [
+const emailChannels: Channel[] = [
+  {
+    title: "Contact support",
+    when: "Questions, account matters, harassment, private information or anything you don't want public.",
+    href: emailLinks.contact(),
+    label: "Email support",
+    external: false,
+  },
   {
     title: "Report a note",
-    when: "A note is wrong, misleading, spam, a duplicate or unreadable. Opens a public GitHub issue, so keep personal details out. Use the Report this note menu on the note itself to prefill the link.",
-    href: links.reportNote({ url: "" }),
+    when: "A note is wrong, misleading, spam, a duplicate or unreadable. Email the note URL and details.",
+    href: emailLinks.reportNote({ url: "" }),
+    label: "Email a note report",
+    external: false,
+  },
+  {
+    title: "Report a bug",
+    when: "Something on OpenNotes is broken or behaves unexpectedly. Email the page URL and what happened.",
+    href: emailLinks.reportBug(),
+    label: "Email a bug report",
+    external: false,
+  },
+  {
+    title: "Ask a question",
+    when: "You need help using OpenNotes. No GitHub account is needed.",
+    href: emailLinks.askQuestion(),
+    label: "Email a question",
+    external: false,
+  },
+  {
+    title: "Suggest a feature",
+    when: "You have an idea that would make OpenNotes better.",
+    href: emailLinks.suggestFeature(),
+    label: "Email an idea",
+    external: false,
+  },
+  {
+    title: "Request notes",
+    when: "You need notes on a subject or course that isn't covered yet.",
+    href: emailLinks.requestNotes(),
+    label: "Request notes by email",
+    external: false,
+  },
+  {
+    title: "General feedback",
+    when: "Anything else you want to share with the OpenNotes team.",
+    href: emailLinks.feedback(),
+    label: "Email feedback",
+    external: false,
+  },
+  {
+    title: "Copyright issues",
+    when: "You own content that appears in a note. Include the note URL and details of your claim.",
+    href: emailLinks.copyright({ url: "" }),
+    label: "Email a copyright claim",
+    external: false,
+  },
+]
+
+const githubChannels: Channel[] = [
+  {
+    title: "Report a note",
+    when: "A note is wrong, misleading, spam, a duplicate or unreadable. Opens a public GitHub issue, so keep personal details out.",
+    href: githubLinks.reportNote({ url: "" }),
     label: "Open report form",
     external: true,
   },
   {
     title: "Report a bug",
     when: "Something on OpenNotes is broken or behaves unexpectedly.",
-    href: links.reportBug(),
+    href: githubLinks.reportBug(),
     label: "Report a bug",
     external: true,
   },
   {
     title: "Suggest a feature",
     when: "You have an idea that would make OpenNotes better.",
-    href: links.suggestFeature(),
+    href: githubLinks.suggestFeature(),
     label: "Share an idea",
     external: true,
   },
   {
     title: "Request notes",
     when: "You need notes on a subject or course that isn't covered yet.",
-    href: links.requestNotes(),
+    href: githubLinks.requestNotes(),
     label: "Request notes",
     external: true,
   },
   {
     title: "Ask a question",
     when: "You need help using OpenNotes.",
-    href: links.askQuestion(),
+    href: githubLinks.askQuestion(),
     label: "Ask in Q&A",
     external: true,
   },
   {
     title: "General feedback",
     when: "Anything else you want to tell us publicly.",
-    href: links.feedback(),
+    href: githubLinks.feedback(),
     label: "Start a discussion",
     external: true,
-  },
-]
-
-const privateChannels: Channel[] = [
-  {
-    title: "Copyright issues",
-    when: "You own content that appears in a note. Email only, never GitHub. Include the note URL and details of your claim.",
-    href: links.copyright({ url: "" }),
-    label: "Email a copyright claim",
-    external: false,
-  },
-  {
-    title: "Contact us privately",
-    when: "Harassment, private information, account matters or anything you don't want public.",
-    href: links.contact(),
-    label: "Email support",
-    external: false,
   },
 ]
 
@@ -95,7 +145,7 @@ function ChannelCard({ channel }: { channel: Channel }) {
         className={cn(
           "mt-4",
           buttonVariants({
-            variant: "default",
+            variant: "outline",
           })
         )}
       >
@@ -120,7 +170,7 @@ function Group({
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <SubHeading as="h3">{title}</SubHeading>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -138,18 +188,18 @@ export default function SupportPage() {
       <PageHeader
         title="Support"
         highlight="Support"
-        description="Pick the channel that fits. GitHub channels are public, so never post personal information there. Use email for anything private."
+        description="Email is the primary way to reach us. GitHub channels are optional, public, and require a GitHub account."
       ></PageHeader>
 
       <Group
-        title="Public, on GitHub"
-        description="Anyone can read these. Don't include personal information."
-        channels={publicChannels}
+        title="Email support (primary)"
+        description="No GitHub account needed. Opens your email app with a prepared message to our support team."
+        channels={emailChannels}
       />
       <Group
-        title="Private, by email"
-        description="Opens your email app and goes only to our support team."
-        channels={privateChannels}
+        title="GitHub (optional)"
+        description="Prefer GitHub? Anyone can read these channels, so never include personal information."
+        channels={githubChannels}
       />
     </Container>
   )

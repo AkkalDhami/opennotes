@@ -86,6 +86,7 @@ export function CopyButton({
         "hover:bg-muted",
         "duration-100 ease-in-out",
         "px-2 py-2",
+        state === "done" && "text-green-500",
         className
       )}
       aria-label="Copy"

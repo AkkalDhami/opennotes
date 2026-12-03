@@ -3,7 +3,6 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 import { useAppearanceStore } from "@/hooks/use-appearance-store"
-import { APP_NAME } from "@/constants/app.constants"
 
 function ThemeProvider({
   children,
@@ -15,7 +14,7 @@ function ThemeProvider({
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
-      storageKey={`${APP_NAME.toLocaleLowerCase()}-preferences`}
+      storageKey="opennotes-theme"
       {...props}
     >
       <ThemeHotkey />
@@ -58,17 +57,23 @@ function ThemeHotkey() {
         return
       }
 
-      if (!document.startViewTransition) {
-        setTheme(resolvedTheme === "dark" ? "light" : "dark")
-        setMode(resolvedTheme === "dark" ? "light" : "dark")
+      event.preventDefault()
 
+      const currentTheme =
+        resolvedTheme ??
+        (document.documentElement.classList.contains("dark") ? "dark" : "light")
+      const nextTheme = currentTheme === "dark" ? "light" : "dark"
+      const updateTheme = () => {
+        setTheme(nextTheme)
+        setMode(nextTheme)
+      }
+
+      if (!document.startViewTransition) {
+        updateTheme()
         return
       }
 
-      document.startViewTransition(() =>
-        setTheme(resolvedTheme === "dark" ? "light" : "dark")
-      )
-      event.preventDefault()
+      document.startViewTransition(updateTheme)
     }
 
     window.addEventListener("keydown", onKeyDown)

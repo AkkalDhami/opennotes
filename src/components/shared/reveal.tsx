@@ -8,13 +8,20 @@ const EASE = [0.22, 1, 0.36, 1] as const
 interface RevealProps {
   children: ReactNode
   className?: string
+  delay?: number
+  amount?: number | "some" | "all"
 }
 
 /**
  * Fades + lifts a single element in as it enters the viewport.
  * Used for section headings.
  */
-export function Reveal({ children, className }: RevealProps) {
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+  amount = "some",
+}: RevealProps) {
   const shouldReduceMotion = useReducedMotion()
 
   return (
@@ -22,8 +29,8 @@ export function Reveal({ children, className }: RevealProps) {
       className={className}
       initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
       whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.5, ease: EASE }}
+      viewport={{ once: true, amount, margin: "-80px" }}
+      transition={{ duration: 0.5, ease: EASE, delay }}
     >
       {children}
     </motion.div>

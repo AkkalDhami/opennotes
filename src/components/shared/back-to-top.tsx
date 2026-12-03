@@ -5,7 +5,9 @@ import { motion, AnimatePresence } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowUp02Icon } from "@hugeicons/core-free-icons"
-export function BackToTop() {
+import { cn } from "cn"
+
+export function BackToTop({ className }: { className?: string }) {
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
@@ -36,20 +38,20 @@ export function BackToTop() {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.8 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          className="fixed right-6 bottom-22 z-40 sm:bottom-12"
+          className={cn("fixed right-6 bottom-22 z-40 sm:bottom-12", className)}
         >
           <Button
-            variant="default"
-            size="icon-lg"
+            variant="secondary"
+            size="icon"
             onClick={() => {
               scrollToTop()
             }}
-            className="rounded-full backdrop-blur-md"
+            className="rounded-lg backdrop-blur-md"
             aria-label="Back to top"
           >
             <HugeiconsIcon
               icon={ArrowUp02Icon}
-              size={25}
+              size={22}
               color="currentColor"
               strokeWidth={1.5}
             />

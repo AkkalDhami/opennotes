@@ -4,11 +4,10 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowRight01Icon,
   Calendar04Icon,
-  CheckmarkCircle02Icon,
+  CheckIcon,
 } from "@hugeicons/core-free-icons"
 import { Container } from "@/components/ui/container"
-import { Heading } from "@/components/ui/heading"
-import { SubHeading } from "@/components/ui/sub-heading"
+import { SectionHeader } from "@/components/shared/section-header"
 
 interface LegalSection {
   title: string
@@ -30,11 +29,15 @@ export function LegalPage({
   sections,
 }: LegalPageProps) {
   return (
-    <Container className="space-y-6 border-x px-4 pt-4 pb-6">
+    <Container className="space-y-6 px-4 pt-4 pb-6">
       <header className="space-y-2 border-b pb-6">
-        <Heading>{title}</Heading>
-
-        <SubHeading>{description}</SubHeading>
+        <SectionHeader
+          headingId="legal-page-heading"
+          title={title}
+          highlight={title.split(" ")[0]}
+          description={description}
+          viewAllHref="#"
+        />
 
         <p className="flex items-center gap-2 text-muted-foreground">
           <HugeiconsIcon
@@ -52,8 +55,8 @@ export function LegalPage({
         {sections.map((section, index) => (
           <section key={section.title} className="py-6 first:pt-0">
             <div className="flex gap-4">
-              <div className="mt-1 shrink-0">
-                <span className="flex size-8 items-center justify-center rounded-full bg-muted text-sm font-semibold text-primary">
+              <div className="shrink-0">
+                <span className="flex size-8 items-center justify-center rounded-full bg-muted font-mono text-sm font-medium text-foreground">
                   {index + 1}
                 </span>
               </div>
@@ -77,11 +80,11 @@ export function LegalPage({
                         className="flex gap-3 leading-6 text-muted-foreground"
                       >
                         <HugeiconsIcon
-                          icon={CheckmarkCircle02Icon}
+                          icon={CheckIcon}
                           size={18}
                           color="currentColor"
                           strokeWidth={2}
-                          className="mt-1 shrink-0 text-primary"
+                          className="mt-1 shrink-0"
                         />
                         <span>{item}</span>
                       </li>

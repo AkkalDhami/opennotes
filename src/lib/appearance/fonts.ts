@@ -10,6 +10,7 @@ import {
   Space_Grotesk,
   Sora,
   Figtree,
+  Nunito,
   Outfit,
   Public_Sans,
   Bricolage_Grotesque,
@@ -29,18 +30,87 @@ import {
   Instrument_Serif,
   Instrument_Sans,
   Alex_Brush,
+  Google_Sans,
+  Google_Sans_Flex,
+  Roboto_Serif,
+  Cinzel,
+  IBM_Plex_Serif,
+  Spectral,
+  Literata,
 } from "next/font/google"
+import localFont from "next/font/local"
+
 import type { FontFamily } from "./preferences"
+
+const satoshi = localFont({
+  src: "../../fonts/Satoshi-Variable.woff2",
+  variable: "--font-satoshi",
+  weight: "300 400 500 600 700 800 900",
+  style: "normal",
+  display: "swap",
+})
+
+const googleSans = Google_Sans({
+  subsets: ["latin"],
+  variable: "--font-google-sans",
+  display: "swap",
+  adjustFontFallback: false,
+})
+const literata = Literata({
+  subsets: ["latin"],
+  variable: "--font-literata",
+  display: "swap",
+  adjustFontFallback: false,
+})
+const nunito = Nunito({
+  subsets: ["latin"],
+  variable: "--font-nunito",
+  display: "swap",
+  adjustFontFallback: false,
+})
+
+const googleSansFlex = Google_Sans_Flex({
+  subsets: ["latin"],
+  variable: "--font-google-sans-flex",
+  display: "swap",
+  adjustFontFallback: false,
+})
+const robotoSerif = Roboto_Serif({
+  subsets: ["latin"],
+  variable: "--font-roboto-serif",
+  display: "swap",
+})
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  variable: "--font-cinzel",
+  display: "swap",
+})
+
+const ibmPlexSerif = IBM_Plex_Serif({
+  subsets: ["latin"],
+  variable: "--font-ibm-plex-serif",
+  display: "swap",
+  weight: ["100", "200", "300", "400", "500", "500", "700"],
+})
+
+const spectral = Spectral({
+  subsets: ["latin"],
+  variable: "--font-spectral",
+  display: "swap",
+  weight: ["200", "300", "400", "500", "500", "700"],
+})
 
 const geist = Geist({
   subsets: ["latin"],
   variable: "--font-geist",
   display: "swap",
+  preload: true,
 })
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
+  preload: true,
 })
 const manrope = Manrope({
   subsets: ["latin"],
@@ -136,6 +206,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
   display: "swap",
+  preload: true,
 })
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -218,10 +289,21 @@ export const FONT_VARIABLES = [
   ibmPlexMono.variable,
   instrumentSans.variable,
   instrumentSerif.variable,
+  googleSans.variable,
+  googleSansFlex.variable,
+  ibmPlexSerif.variable,
+  robotoSerif.variable,
+  spectral.variable,
+  cinzel.variable,
+  nunito.variable,
+  literata.variable,
+  satoshi.variable,
 ].join(" ")
 
 export const FONT_FAMILY_STACKS: Record<FontFamily, string> = {
   geist: `var(--font-geist), ui-sans-serif, system-ui, sans-serif`,
+  satoshi: `var(--font-satoshi), ui-sans-serif, system-ui, sans-serif`,
+  "geist-serif": `var(--font-geist-serif), ui-serif, Georgia, serif`,
   inter: `var(--font-inter), ui-sans-serif, system-ui, sans-serif`,
   manrope: `var(--font-manrope), ui-sans-serif, system-ui, sans-serif`,
   "dm-sans": `var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif`,
@@ -252,6 +334,16 @@ export const FONT_FAMILY_STACKS: Record<FontFamily, string> = {
   mono: `ui-monospace, "SF Mono", "Cascadia Code", monospace`,
   "instrument-sans": `var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif`,
   "instrument-serif": `var(--font-instrument-serif), ui-serif, Georgia, serif`,
+  "google-sans":
+    "var(--font-google-sans), ui-sans-serif, system-ui, sans-serif",
+  "google-sans-flex":
+    "var(--font-google-sans-flex), ui-sans-serif, system-ui, sans-serif",
+  "roboto-serif": "var(--font-roboto-serif), ui-serif, Georgia, serif",
+  cinzel: "var(--font-cinzel), ui-serif, Georgia, serif",
+  spectral: "var(--font-spectral), ui-serif, Georgia, serif",
+  literata: "var(--font-literata), ui-serif, Georgia, serif",
+  "ibm-plex-serif": "var(--font-ibm-plex-serif), ui-serif, Georgia, serif",
+  nunito: "var(--font-nunito), ui-serif, Georgia, serif",
 }
 
 export const FONT_SIZE_VALUES = {

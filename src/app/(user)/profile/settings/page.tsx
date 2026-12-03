@@ -24,7 +24,8 @@ export default async function SettingsPage() {
   return (
     <DashboardContainer>
       <PageHeader
-        title="Settings"
+        title="My Settings"
+        highlight="Settings"
         description={`Customize your ${APP_NAME} experience and account preferences.`}
       />
 
