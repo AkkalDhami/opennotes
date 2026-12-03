@@ -5,7 +5,6 @@ export interface ProfileData {
   id: string
   name: string
   username: string
-  bio: string | null
   email: string
   avatarUrl: string | null
   avatarId: string | null

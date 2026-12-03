@@ -14,7 +14,6 @@ export type UserType = {
   email: string
   username: string
   emailVerified: boolean
-  bio?: string | null
   avatar: string | null
   avatarId: string | null
   role: "ADMIN" | "MODERATOR" | "USER"

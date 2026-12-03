@@ -1,6 +1,7 @@
 "use client"
 
 import { useSession } from "next-auth/react"
+import Image from "next/image"
 import { redirect } from "next/navigation"
 
 export function ProfileCard() {
@@ -35,7 +36,9 @@ export function ProfileCard() {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-8 text-white">
       {user.image ? (
-        <img
+        <Image
+          width={24}
+          height={24}
           src={user.image}
           alt={user.name || ""}
           className="h-24 w-24 rounded-full"

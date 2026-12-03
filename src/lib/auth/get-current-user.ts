@@ -1,6 +1,7 @@
 import "server-only"
 
 import { cookies } from "next/headers"
+import { cache } from "react"
 import { verifyAccessToken } from "@/lib/jwt"
 import { db, users } from "@/db"
 import { eq } from "drizzle-orm"
@@ -12,7 +13,7 @@ import {
 } from "@/features/auth/auth.service"
 import { setAccessToken } from "@/features/auth/auth.cookie"
 
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async () => {
   const cookieStore = await cookies()
 
   const accessToken = cookieStore.get("access_token")?.value
@@ -55,7 +56,6 @@ export async function getCurrentUser() {
         name: users.name,
         email: users.email,
         emailVerified: users.emailVerified ?? false,
-        bio: users.bio,
         avatar: users.avatarUrl,
         avatarId: users.avatarId,
         role: users.role,
@@ -76,4 +76,4 @@ export async function getCurrentUser() {
   } catch {
     return null
   }
-}
+})

@@ -32,7 +32,6 @@ export async function PATCH(request: NextRequest) {
     const result = validateRequest(UpdateProfileSchema, {
       name: formData.get("name"),
       username: formData.get("username"),
-      bio: formData.get("bio"),
     })
 
     if (!result.success) {
@@ -45,7 +44,7 @@ export async function PATCH(request: NextRequest) {
       )
     }
 
-    const { name, username, bio } = result.data
+    const { name, username } = result.data
 
     if (avatarUrl) {
       if (!(avatarUrl instanceof File)) {
@@ -121,14 +120,12 @@ export async function PATCH(request: NextRequest) {
         .set({
           name,
           username,
-          bio: bio || null,
         })
         .where(eq(users.id, user.id))
         .returning({
           id: users.id,
           name: users.name,
           username: users.username,
-          bio: users.bio,
           email: users.email,
           role: users.role,
         })
