@@ -11,6 +11,15 @@ import { getSavedNotes } from "@/lib/user/saved-notes"
 import { ContributionListItem, ContributionStats } from "@/types/contribution"
 import { ProfileData } from "@/types/profile"
 import { PublicNote } from "@/types/note"
+import {
+  ContributionActivity,
+  ContributorChartMonth,
+} from "@/types/contributor"
+import { getContributorInsights } from "@/lib/contributors/queries"
+import {
+  ContributorRecentActivity,
+  getContributorRecentActivity,
+} from "@/lib/admin/contributors"
 
 const RECENT_NOTES_LIMIT = 5
 const RECENT_SAVED_LIMIT = 4
@@ -25,6 +34,9 @@ export interface UserDashboardData {
   stats: UserDashboardStats
   recentNotes: ContributionListItem[]
   savedNotes: PublicNote[]
+  activity: ContributionActivity
+  recentActivities: ContributorRecentActivity[]
+  chartData: ContributorChartMonth[]
 }
 
 export async function getUserDashboard(): Promise<UserDashboardData | null> {
@@ -34,14 +46,23 @@ export async function getUserDashboard(): Promise<UserDashboardData | null> {
     return null
   }
 
-  const [profile, contributionStats, contributions, saved, libraryStats] =
-    await Promise.all([
-      getCurrentUserProfile(),
-      getUserContributionStats(),
-      getUserContributions({ sort: "newest", page: 1 }),
-      getSavedNotes({ userId: currentUser.id, page: 1 }),
-      getLibraryStats(currentUser.id),
-    ])
+  const [
+    profile,
+    contributionStats,
+    contributions,
+    saved,
+    libraryStats,
+    activityData,
+    recentActivities,
+  ] = await Promise.all([
+    getCurrentUserProfile(),
+    getUserContributionStats(),
+    getUserContributions({ sort: "newest", page: 1 }),
+    getSavedNotes({ userId: currentUser.id, page: 1 }),
+    getLibraryStats(currentUser.id),
+    getContributorInsights(currentUser.id),
+    getContributorRecentActivity(currentUser.id),
+  ])
 
   if (!profile) {
     return null
@@ -56,5 +77,8 @@ export async function getUserDashboard(): Promise<UserDashboardData | null> {
     },
     recentNotes: contributions.items.slice(0, RECENT_NOTES_LIMIT),
     savedNotes: saved.notes.slice(0, RECENT_SAVED_LIMIT),
+    activity: activityData.activity,
+    chartData: activityData.chartData,
+    recentActivities,
   }
 }

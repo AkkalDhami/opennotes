@@ -295,13 +295,12 @@ type OptionBuildContext = {
   resolved: ResolvedColors
 }
 
-function buildXAxisOption(ctx: OptionBuildContext) {
+function buildXAxisOption(ctx: OptionBuildContext): EChartsOption["xAxis"] {
   const { xAxis, data, xDataKey, resolved } = ctx
   if (!xAxis) return {}
   const { tokens } = resolved
-  return {
-    type: xAxis.type,
-    data: data.map((d) => d[xDataKey]),
+
+  const axisOptions = {
     show: xAxis.show,
     axisLine: xAxis.axisLine
       ? { lineStyle: { color: tokens.border } }
@@ -313,7 +312,20 @@ function buildXAxisOption(ctx: OptionBuildContext) {
       ...xAxis.axisLabel,
       color: tokens.mutedForeground,
     },
-    boundaryGap: true,
+  }
+
+  if (xAxis.type === "category") {
+    return {
+      ...axisOptions,
+      type: "category",
+      data: data.map((item) => String(item[xDataKey] ?? "")),
+      boundaryGap: true,
+    }
+  }
+
+  return {
+    ...axisOptions,
+    type: "value",
   }
 }
 
@@ -378,7 +390,7 @@ function buildLegendOption(ctx: OptionBuildContext) {
     textStyle: { color: tokens.mutedForeground, fontSize: 12 },
     icon: "roundRect",
     data: bars.map((bar) => ({
-      name: config[bar.dataKey]?.label ?? bar.dataKey,
+      name: String(config[bar.dataKey]?.label ?? bar.dataKey),
       itemStyle: {
         color: `var(--color-${bar.dataKey}-0)`,
       },
@@ -387,15 +399,12 @@ function buildLegendOption(ctx: OptionBuildContext) {
 }
 
 function buildTooltipOption(ctx: OptionBuildContext): TooltipComponentOption {
-  const { tooltipSlot, isLoading, data, xDataKey, bars, config, resolved } = ctx
+  const { tooltipSlot, isLoading, bars, config, resolved } = ctx
   const { tokens } = resolved
 
   const formatters = bars.map((bar) => {
     const label = String(config[bar.dataKey]?.label ?? bar.dataKey)
-    const colorsCount = config[bar.dataKey]
-      ? getColorsCount(config[bar.dataKey])
-      : 1
-    const slots = resolved.series[bar.dataKey] ?? []
+
     return (value: number | string) => {
       const numValue = typeof value === "number" ? value : Number(value)
       return tooltipRow({
@@ -426,7 +435,6 @@ function buildTooltipOption(ctx: OptionBuildContext): TooltipComponentOption {
       if (!item) return ""
       const name = item.name
       const value = item.value
-      const idx = item.dataIndex ?? 0
       return tooltipShell({
         label: name as string,
         body: formatters.map((fn, i) => fn(items[i]?.value ?? value)).join(""),
@@ -441,7 +449,6 @@ function buildTooltipOption(ctx: OptionBuildContext): TooltipComponentOption {
 function buildSeriesOptions(ctx: OptionBuildContext): BarSeriesOption[] {
   const {
     data,
-    xDataKey,
     bars,
     config,
     resolved,
@@ -452,7 +459,7 @@ function buildSeriesOptions(ctx: OptionBuildContext): BarSeriesOption[] {
     enableHoverHighlight,
     isLoading,
   } = ctx
-  const { series } = resolved
+  const { series, tokens } = resolved
 
   return bars.map((bar, index) => {
     const slots = series[bar.dataKey] ?? []
@@ -472,9 +479,6 @@ function buildSeriesOptions(ctx: OptionBuildContext): BarSeriesOption[] {
       barMaxWidth: maxBarWidth,
       barWidth: undefined,
       z: 10,
-      itemStyle: {
-        borderRadius: bar.radius,
-      },
       emphasis: enableHoverHighlight
         ? {
             focus: "series",

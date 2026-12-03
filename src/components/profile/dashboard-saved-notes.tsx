@@ -3,9 +3,10 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
 import { Button } from "@/components/ui/button"
-import { NoteCard } from "@/components/notes/note-card"
 import { PublicNote } from "@/types/note"
 import { Route } from "next"
+import { NoteList, NoteListItem } from "@/components/notes/note-list"
+import { SubHeading } from "@/components/ui/sub-heading"
 
 interface DashboardSavedNotesProps {
   notes: PublicNote[]
@@ -17,12 +18,10 @@ export function DashboardSavedNotes({
   total,
 }: DashboardSavedNotesProps) {
   return (
-    <section className="space-y-3 rounded-lg border p-4">
+    <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-medium tracking-tight text-foreground">
-            Saved notes
-          </h2>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <SubHeading as="h3">Saved notes</SubHeading>
           <p className="text-sm text-muted-foreground">
             {total} {total === 1 ? "bookmark" : "bookmarks"}
           </p>
@@ -60,11 +59,11 @@ export function DashboardSavedNotes({
           />
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {notes.map((note) => (
-            <NoteCard key={note.id} note={note} />
+        <NoteList className="mt-4">
+          {notes?.map((note, index) => (
+            <NoteListItem key={note.id} note={note} index={index} reveal />
           ))}
-        </div>
+        </NoteList>
       )}
     </section>
   )

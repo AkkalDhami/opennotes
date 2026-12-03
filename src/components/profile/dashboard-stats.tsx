@@ -89,9 +89,9 @@ export function DashboardStats({ stats }: DashboardStatsProps) {
           </div>
           <div
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground",
+              "flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
               card.tone === "warning" &&
-                "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400"
+                "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
             )}
           >
             <HugeiconsIcon

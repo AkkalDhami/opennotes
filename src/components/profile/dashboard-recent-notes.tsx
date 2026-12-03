@@ -14,9 +14,11 @@ import {
 } from "@/components/ui/table"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { ContributionListItem } from "@/types/contribution"
-import { slugToTitle } from "@/utils/slug"
+
 import { formatDate } from "@/utils/format-date"
 import { Route } from "next"
+import { getEducationLevelName, getSubjectName } from "@/utils/get-edu-name"
+import { SubHeading } from "@/components/ui/sub-heading"
 
 interface DashboardRecentNotesProps {
   notes: ContributionListItem[]
@@ -31,15 +33,12 @@ function noteHref(note: ContributionListItem): Route {
 
 export function DashboardRecentNotes({ notes }: DashboardRecentNotesProps) {
   return (
-    <section className="space-y-3 rounded-lg border p-4">
+    <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-medium tracking-tight text-foreground">
-          Recent notes
-        </h2>
+        <SubHeading as="h3">Recent notes</SubHeading>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
-          className="gap-1"
           nativeButton={false}
           render={
             <Link href={"/profile/notes" as Route}>
@@ -62,9 +61,8 @@ export function DashboardRecentNotes({ notes }: DashboardRecentNotesProps) {
             You haven&apos;t shared any notes yet.
           </p>
           <Button
-            size="sm"
             nativeButton={false}
-            render={<Link href="/contribution">Share a note</Link>}
+            render={<Link href="/profile/contribute">Share a note</Link>}
           />
         </div>
       ) : (
@@ -73,6 +71,7 @@ export function DashboardRecentNotes({ notes }: DashboardRecentNotesProps) {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
+                <TableHead>Education</TableHead>
                 <TableHead>Subject</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Views</TableHead>
@@ -82,17 +81,23 @@ export function DashboardRecentNotes({ notes }: DashboardRecentNotesProps) {
             </TableHeader>
             <TableBody>
               {notes.map((note) => (
-                <TableRow key={note.id}>
-                  <TableCell className="max-w-55">
+                <TableRow key={note.id} className="max-w-20 space-y-0">
+                  <TableCell className="max-w-65">
                     <Link
                       href={noteHref(note)}
-                      className="truncate font-medium text-foreground underline-offset-2 hover:underline"
+                      className="block truncate text-base font-medium text-foreground underline-offset-2 hover:underline"
                     >
                       {note.title}
                     </Link>
+                    <p className="line-clamp-1 overflow-hidden text-sm text-muted-foreground">
+                      {note.description}
+                    </p>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {slugToTitle(note.subject)}
+                    {getEducationLevelName(note.educationLevel)}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {getSubjectName(note.subject)}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={note.status} />

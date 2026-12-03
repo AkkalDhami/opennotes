@@ -3,7 +3,10 @@ import {
   FilterOption,
 } from "@/components/contributions/contribution-filters"
 import { ContributionTable } from "@/components/contributions/contribution-table"
-import { ContributionCardList } from "@/components/contributions/contribution-card"
+import {
+  ContributionCardList,
+  ContributionList,
+} from "@/components/contributions/contribution-card"
 import { ContributionEmptyState } from "@/components/contributions/contribution-empty-state"
 import { ContributionPagination } from "@/components/contributions/contribution-pagination"
 import { NotesViewSwitcher } from "@/components/profile/notes-view-switcher"
@@ -46,6 +49,8 @@ export function ProfileContributions({
         <>
           {view === "table" ? (
             <ContributionTable contributions={result.items} />
+          ) : view === "list" ? (
+            <ContributionList contributions={result.items} />
           ) : (
             <ContributionCardList contributions={result.items} layout="grid" />
           )}
