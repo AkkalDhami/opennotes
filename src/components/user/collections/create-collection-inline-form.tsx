@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useTransition } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import toast from "react-hot-toast"
@@ -73,8 +73,15 @@ export function CreateCollectionInlineForm({
     },
   })
 
-  const nameValue = form.watch("name")
-  const slugValue = form.watch("slug")
+  const nameValue = useWatch({
+    name: "name",
+    control: form.control,
+  })
+
+  const slugValue = useWatch({
+    name: "slug",
+    control: form.control,
+  })
 
   useEffect(() => {
     if (isSlugManuallyEdited.current) return
@@ -125,9 +132,13 @@ export function CreateCollectionInlineForm({
     })
   }
 
+  const onFormSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
+    void form.handleSubmit(handleSubmit)(event)
+  }
+
   return (
     <form
-      onSubmit={form.handleSubmit(handleSubmit)}
+      onSubmit={onFormSubmit}
       className="space-y-3 rounded-lg border border-border bg-muted/20 p-3"
     >
       <FieldGroup className="gap-3">

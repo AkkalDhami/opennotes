@@ -2,10 +2,9 @@ import { PageHeader } from "@/components/shared/page-header"
 import { DashboardContainer } from "@/components/ui/dashboard-container"
 import { APP_NAME } from "@/constants/app.constants"
 import { Metadata } from "next"
-import { redirect } from "next/navigation"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { FileUploadIcon } from "@hugeicons/core-free-icons"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
 
 import { ProfileContributions } from "@/components/profile/profile-contributions"
 import { ContributionErrorState } from "@/components/contributions/contribution-error-state"
@@ -20,6 +19,7 @@ import {
   parseSort,
   parseStatus,
 } from "@/lib/user/parse-contribution-filters"
+import { ContributorProfileCta } from "@/components/contributors/contributor-profile-cta"
 
 export const metadata: Metadata = {
   title: "My Notes",
@@ -76,21 +76,21 @@ export default async function page(props: PageProps<"/profile/notes">) {
     <DashboardContainer>
       <PageHeader
         title="My Notes"
+        highlight="Notes"
         description="View and manage the notes you have shared."
       >
         <Button
-          nativeButton={false}
-          className="gap-2"
+          variant="outline"
           render={
-            <Link href="/contribution">
+            <Link href="/notes" target="_blank" className="gap-2">
+              Browse notes
               <HugeiconsIcon
-                icon={FileUploadIcon}
+                icon={ArrowUpRight01Icon}
                 size={16}
                 color="currentColor"
                 strokeWidth={2}
                 className="size-4"
               />
-              Share notes
             </Link>
           }
         />
@@ -106,6 +106,8 @@ export default async function page(props: PageProps<"/profile/notes">) {
           filterOptions={filterOptions}
         />
       )}
+
+      <ContributorProfileCta href="/profile/contribute" className="mt-8" />
     </DashboardContainer>
   )
 }

@@ -16,8 +16,12 @@ import { NoteCard } from "@/components/notes/note-card"
 import { Badge } from "@/components/ui/badge"
 import { DashboardContainer } from "@/components/ui/dashboard-container"
 import { AddNotesButton } from "@/components/user/collections/add-notes-button"
-import { CollectionChildList } from "@/components/user/collections/collection-child-list"
+import {
+  CollectionChildGrid,
+  CollectionChildList,
+} from "@/components/user/collections/collection-child-list"
 import { CollectionDetailActions } from "@/components/user/collections/collection-detail-actions"
+import { CollectionViewSwitcher } from "@/components/user/collections/collection-view-switcher"
 import { APP_NAME } from "@/constants/app.constants"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import {
@@ -62,7 +66,11 @@ function SectionHeading({
 export default async function page(
   props: PageProps<"/profile/collections/[slug]">
 ) {
-  const slug = (await props.params).slug
+  const [{ slug }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const view = searchParams.view === "list" ? "list" : "grid"
 
   const user = await getCurrentUser()
   if (!user) redirect("/signin")
@@ -154,7 +162,7 @@ export default async function page(
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading truncate text-2xl font-medium tracking-tight sm:text-3xl">
+              <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">
                 {collection.name}
               </h1>
               <Badge
@@ -214,15 +222,28 @@ export default async function page(
       </dl>
 
       {descendantCount > 0 && (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-[15px] text-muted-foreground">
           Views and downloads include everything nested below this collection.
         </p>
       )}
 
       {children.length > 0 && (
         <section>
-          <SectionHeading label="Subcollections" count={children.length} />
-          <CollectionChildList items={children} />
+          <SectionHeading
+            label="Subcollections"
+            count={children.length}
+            action={
+              <CollectionViewSwitcher
+                value={view}
+                label="Subcollection layout"
+              />
+            }
+          />
+          {view === "list" ? (
+            <CollectionChildList items={children} />
+          ) : (
+            <CollectionChildGrid items={children} />
+          )}
         </section>
       )}
 
@@ -243,7 +264,7 @@ export default async function page(
             <p className="text-sm font-medium">No notes in here yet</p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
               Add notes you&apos;ve uploaded or saved, and they&apos;ll show up
-              here for anyone browsing this collection.
+              here.
             </p>
             <div className="mt-4 flex justify-center">
               <AddNotesButton
@@ -255,9 +276,13 @@ export default async function page(
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
             {notes.map((note) => (
-              <NoteCard key={note.id} note={note} />
+              <NoteCard
+                key={note.id}
+                note={note}
+                collectionId={collection.id}
+              />
             ))}
           </div>
         )}

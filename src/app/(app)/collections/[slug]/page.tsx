@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import type { Route } from "next"
 import Link from "next/link"
@@ -15,6 +16,7 @@ import {
 
 import { NoteCard } from "@/components/notes/note-card"
 import { CollectionCard } from "@/components/collections/collection-card"
+import { CollectionSaveButton } from "@/components/collections/collection-save-button"
 import { CollectionViewSwitcher } from "@/components/user/collections/collection-view-switcher"
 import { buttonVariants } from "@/components/ui/button"
 import { APP_NAME } from "@/constants/app.constants"
@@ -26,12 +28,19 @@ import {
   getPublicCollectionAncestors,
   getPublicCollectionByShareSlug,
   getPublicCollectionOwner,
+  type CollectionRecord,
+  type PublicCollectionOwner,
 } from "@/lib/user/collection-queries"
+import { isCollectionSaved } from "@/lib/collections/collections-queries"
 import { buildCollectionSharePath } from "@/lib/user/collection-share"
 import { formatCompactNumber } from "@/utils/format"
 import { formatRelativeTime } from "@/utils/format-date"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 import { ShareCollectionButton } from "@/components/user/collections/share-collection-button"
+import { getCurrentUser } from "@/lib/auth/get-current-user"
+import { Skeleton } from "@/components/ui/skeleton"
+import type { PublicNote } from "@/types/note"
+import { Heading } from "@/components/ui/heading"
 
 type PublicCollectionPageProps = {
   params: Promise<{ slug: string }>
@@ -63,129 +72,116 @@ export async function generateMetadata({
   })
 }
 
-export default async function page({
-  params,
-  searchParams,
-}: PublicCollectionPageProps) {
-  const [{ slug }, query] = await Promise.all([params, searchParams])
-  const view = query.view === "list" ? "list" : "grid"
+async function CollectionSaveAction({
+  collectionId,
+  initialSavedPromise,
+}: {
+  collectionId: string
+  initialSavedPromise: Promise<boolean>
+}) {
+  const initialSaved = await initialSavedPromise
 
-  const collection = await getPublicCollectionByShareSlug(slug)
-  if (!collection) notFound()
+  return (
+    <CollectionSaveButton
+      collectionId={collectionId}
+      compact
+      initialSaved={initialSaved}
+    />
+  )
+}
 
-  const [owner, ancestors, children, notes] = await Promise.all([
-    getPublicCollectionOwner(collection.ownerId),
-    getPublicCollectionAncestors(collection),
-    getPublicChildCollections(collection.id),
-    // Published notes only. The owner may have pending, rejected, or taken-down
-    // notes filed in here and a public page must never surface them.
-    getCollectionNotes(collection.id, { publishedOnly: true }),
-  ])
+async function CollectionBreadcrumbs({
+  collection,
+  ancestorsPromise,
+}: {
+  collection: CollectionRecord
+  ancestorsPromise: ReturnType<typeof getPublicCollectionAncestors>
+}) {
+  const ancestors = await ancestorsPromise
 
+  if (ancestors.length === 0) return null
+
+  return (
+    <nav aria-label="Breadcrumb">
+      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+        {ancestors.map((ancestor) => (
+          <li key={ancestor.id} className="flex items-center gap-1.5">
+            <Link
+              href={buildCollectionSharePath(ancestor) as Route}
+              className="rounded underline-offset-2 hover:text-primary hover:underline"
+            >
+              {ancestor.name}
+            </Link>
+            <span aria-hidden="true">/</span>
+          </li>
+        ))}
+        <li aria-current="page" className="text-foreground">
+          {collection.name}
+        </li>
+      </ol>
+    </nav>
+  )
+}
+
+async function CollectionOwner({
+  ownerPromise,
+}: {
+  ownerPromise: Promise<PublicCollectionOwner | null>
+}) {
+  const owner = await ownerPromise
+
+  if (!owner) return null
+
+  const ownerLabel = owner.name ?? owner.username ?? "A contributor"
+
+  return (
+    <div className="flex items-center gap-3">
+      <VerifiedUserAvatar
+        avatarUrl={owner.avatarUrl}
+        displayName={ownerLabel}
+      />
+
+      <div className="text-sm">
+        <p className="text-muted-foreground">Created by</p>
+        {owner.username ? (
+          <Link
+            href={`/contributors/${owner.username}` as Route}
+            className="group text-base font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+          >
+            {ownerLabel}{" "}
+            <span className="text-sm text-muted-foreground group-hover:text-primary">
+              @{owner.username}
+            </span>
+          </Link>
+        ) : (
+          <span className="text-base font-medium text-foreground">
+            {ownerLabel}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+async function CollectionDetails({
+  childrenPromise,
+  notesPromise,
+  view,
+}: {
+  childrenPromise: ReturnType<typeof getPublicChildCollections>
+  notesPromise: Promise<PublicNote[]>
+  view: "grid" | "list"
+}) {
+  const [children, notes] = await Promise.all([childrenPromise, notesPromise])
   const noteCount = notes.length
   const downloadCount = notes.reduce(
-    (sum, n) => sum + (n.downloadCount ?? 0),
+    (sum, note) => sum + (note.downloadCount ?? 0),
     0
   )
-  const viewCount = notes.reduce((sum, n) => sum + (n.viewCount ?? 0), 0)
-
-  const ownerLabel = owner?.name ?? owner?.username ?? "A contributor"
+  const viewCount = notes.reduce((sum, note) => sum + (note.viewCount ?? 0), 0)
 
   return (
     <>
-      <div className="flex flex-wrap justify-between gap-3">
-        <Link
-          href={"/collections" as Route}
-          className={cn(buttonVariants({ variant: "secondary" }), "w-fit")}
-        >
-          <HugeiconsIcon
-            icon={ArrowLeft02Icon}
-            size={22}
-            color="currentColor"
-            strokeWidth={1.5}
-          />{" "}
-          Explore Collections
-        </Link>
-        <ShareCollectionButton
-          collection={collection}
-          label="Share Collection"
-        />
-      </div>
-
-      {ancestors.length > 0 && (
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
-            {ancestors.map((ancestor) => (
-              <li key={ancestor.id} className="flex items-center gap-1.5">
-                <Link
-                  href={buildCollectionSharePath(ancestor) as Route}
-                  className="rounded underline-offset-2 hover:text-primary hover:underline"
-                >
-                  {ancestor.name}
-                </Link>
-                <span aria-hidden="true">/</span>
-              </li>
-            ))}
-            <li aria-current="page" className="text-foreground">
-              {collection.name}
-            </li>
-          </ol>
-        </nav>
-      )}
-
-      <div className="flex items-start gap-4 sm:items-center">
-        <div className="flex size-15 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <HugeiconsIcon
-            icon={Folder01Icon}
-            size={28}
-            color="currentColor"
-            strokeWidth={2}
-          />
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
-            {collection.name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Updated {formatRelativeTime(new Date(collection.updatedAt))}
-          </p>
-        </div>
-        {collection.description && (
-          <p className="max-w-2xl text-muted-foreground">
-            {collection.description}
-          </p>
-        )}
-      </div>
-
-      {owner && (
-        <div className="flex items-center gap-3">
-          <VerifiedUserAvatar
-            avatarUrl={owner.avatarUrl}
-            displayName={ownerLabel}
-          />
-
-          <div className="text-sm">
-            <p className="text-muted-foreground">Created by</p>
-            {owner.username ? (
-              <Link
-                href={`/contributors/${owner.username}` as Route}
-                className="group text-base font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
-              >
-                {ownerLabel}{" "}
-                <span className="text-sm text-muted-foreground group-hover:text-primary">
-                  @{owner.username}
-                </span>
-              </Link>
-            ) : (
-              <span className="text-base font-medium text-foreground">
-                {ownerLabel}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground lowercase">
         <span className="flex items-center gap-1.5">
           <HugeiconsIcon
@@ -216,18 +212,16 @@ export default async function page({
           {formatCompactNumber(viewCount)} Views
         </span>
         {children.length > 0 && (
-          <>
-            <span className="flex items-center gap-1.5">
-              <HugeiconsIcon
-                icon={FolderLibraryIcon}
-                size={16}
-                color="currentColor"
-                strokeWidth={2}
-              />
-              {children.length}{" "}
-              {children.length === 1 ? "Subcollection" : "Subcollections"}
-            </span>
-          </>
+          <span className="flex items-center gap-1.5">
+            <HugeiconsIcon
+              icon={FolderLibraryIcon}
+              size={16}
+              color="currentColor"
+              strokeWidth={2}
+            />
+            {children.length}{" "}
+            {children.length === 1 ? "Subcollection" : "Subcollections"}
+          </span>
         )}
       </div>
 
@@ -274,6 +268,7 @@ export default async function page({
                 <CollectionCard
                   key={child.id}
                   c={{
+                    id: child.id,
                     name: child.name,
                     slug: child.slug,
                     description: child.description,
@@ -304,6 +299,103 @@ export default async function page({
           </div>
         )}
       </section>
+    </>
+  )
+}
+
+export default async function page({
+  params,
+  searchParams,
+}: PublicCollectionPageProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
+  const view = query.view === "list" ? "list" : "grid"
+
+  const collection = await getPublicCollectionByShareSlug(slug)
+  if (!collection) notFound()
+
+  const userPromise = getCurrentUser()
+  const ownerPromise = getPublicCollectionOwner(collection.ownerId)
+  const ancestorsPromise = getPublicCollectionAncestors(collection)
+  const childrenPromise = getPublicChildCollections(collection.id)
+  // Published notes only. The owner may have pending, rejected, or taken-down
+  // notes filed in here and a public page must never surface them.
+  const notesPromise = getCollectionNotes(collection.id, {
+    publishedOnly: true,
+  })
+  const initialSavedPromise = userPromise.then((user) =>
+    isCollectionSaved(user?.id, collection.id)
+  )
+
+  return (
+    <>
+      <div className="flex flex-wrap justify-between gap-3">
+        <Link
+          href={"/collections" as Route}
+          className={cn(buttonVariants({ variant: "secondary" }), "w-fit")}
+        >
+          <HugeiconsIcon
+            icon={ArrowLeft02Icon}
+            size={22}
+            color="currentColor"
+            strokeWidth={1.5}
+          />{" "}
+          Explore Collections
+        </Link>
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          <Suspense fallback={<Skeleton className="h-9 w-28 rounded-md" />}>
+            <CollectionSaveAction
+              collectionId={collection.id}
+              initialSavedPromise={initialSavedPromise}
+            />
+          </Suspense>
+          <ShareCollectionButton
+            collection={collection}
+            label="Share Collection"
+          />
+        </div>
+      </div>
+
+      <Suspense fallback={<Skeleton className="h-5 w-64 max-w-full" />}>
+        <CollectionBreadcrumbs
+          collection={collection}
+          ancestorsPromise={ancestorsPromise}
+        />
+      </Suspense>
+
+      <div className="flex items-start gap-4 sm:items-center">
+        <div className="flex size-15 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <HugeiconsIcon
+            icon={Folder01Icon}
+            size={28}
+            color="currentColor"
+            strokeWidth={2}
+          />
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-2">
+          <Heading>{collection.name}</Heading>
+          <p className="text-sm text-muted-foreground">
+            Updated {formatRelativeTime(new Date(collection.updatedAt))}
+          </p>
+        </div>
+        {collection.description && (
+          <p className="max-w-2xl text-muted-foreground">
+            {collection.description}
+          </p>
+        )}
+      </div>
+
+      <Suspense fallback={<Skeleton className="h-12 w-64 max-w-full" />}>
+        <CollectionOwner ownerPromise={ownerPromise} />
+      </Suspense>
+
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+        <CollectionDetails
+          childrenPromise={childrenPromise}
+          notesPromise={notesPromise}
+          view={view}
+        />
+      </Suspense>
     </>
   )
 }

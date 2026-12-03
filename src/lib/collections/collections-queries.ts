@@ -1,11 +1,30 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, or, SQL, sql } from "drizzle-orm"
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  SQL,
+  sql,
+} from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { contributorProfiles, db, notes, users } from "@/db"
 import { collections, collectionNotes, collectionSaves } from "@/db"
 
 const PUBLIC = eq(collections.visibility, "PUBLIC") // enforced in EVERY public query, never from params
 const publishedNote = eq(notes.status, "PUBLISHED")
+const parentCollection = alias(collections, "parent_collection")
+
+// Public roots stay visible. A public child is also an entry point when its
+// parent is private, otherwise that branch would be impossible to discover.
+const publicIndexEntry = or(
+  isNull(collections.parentId),
+  eq(parentCollection.visibility, "PRIVATE")
+)
 
 export type SortKey =
   "recent" | "saved" | "viewed" | "downloaded" | "notes" | "updated" | "az"
@@ -14,10 +33,10 @@ const PAGE_SIZE = 18
 // Aggregates count PUBLISHED notes only (raw table names match your schema).
 const pubNotes = sql`from collection_notes cn join notes n on n.id = cn.note_id
   where cn.collection_id = ${collections.id} and n.status = 'PUBLISHED'`
-const noteCount = sql<number>`(select count(*) ${pubNotes})`
-const views = sql<number>`(select coalesce(sum(n.view_count),0) ${pubNotes})`
-const downloads = sql<number>`(select coalesce(sum(n.download_count),0) ${pubNotes})`
-const saves = sql<number>`(select count(*) from collection_saves cs where cs.collection_id = ${collections.id})`
+const noteCount = sql<number>`(select count(*) ${pubNotes}) as "noteCount"`
+const views = sql<number>`(select coalesce(sum(n.view_count),0) ${pubNotes}) as "views"`
+const downloads = sql<number>`(select coalesce(sum(n.download_count),0) ${pubNotes}) as "downloads"`
+const saves = sql<number>`(select count(*) from collection_saves cs where cs.collection_id = ${collections.id}) as "saves"`
 
 const cardColumns = {
   id: collections.id,
@@ -52,9 +71,11 @@ export type CollectionFilters = {
   level?: string
   course?: string
   subject?: string
+  creatorId?: string
   size?: string
   sort?: SortKey
   page?: number
+  topLevelOnly?: boolean
 }
 const SIZE_RANGES: Record<string, [number, number]> = {
   "1-5": [1, 5],
@@ -71,6 +92,7 @@ function buildWhere(f: CollectionFilters) {
   const size = f.size ? SIZE_RANGES[f.size] : undefined
   return and(
     PUBLIC,
+    f.topLevelOnly ? publicIndexEntry : undefined,
     term
       ? or(
           ilike(collections.name, term),
@@ -84,6 +106,7 @@ function buildWhere(f: CollectionFilters) {
     f.level ? hasPublicNote(sql`n.education_level = ${f.level}`) : undefined,
     f.course ? hasPublicNote(sql`n.course = ${f.course}`) : undefined,
     f.subject ? hasPublicNote(sql`n.subject = ${f.subject}`) : undefined,
+    f.creatorId ? eq(collections.ownerId, f.creatorId) : undefined,
     size ? sql`${noteCount} between ${size[0]} and ${size[1]}` : undefined
   )
 }
@@ -97,6 +120,7 @@ export async function getPublicCollections(f: CollectionFilters) {
       .from(collections)
       .innerJoin(users, eq(users.id, collections.ownerId))
       .leftJoin(contributorProfiles, eq(contributorProfiles.userId, users.id))
+      .leftJoin(parentCollection, eq(parentCollection.id, collections.parentId))
       .where(where)
       .orderBy(ORDER[f.sort ?? "recent"], asc(collections.id))
       .limit(PAGE_SIZE)
@@ -105,6 +129,7 @@ export async function getPublicCollections(f: CollectionFilters) {
       .select({ total: sql<number>`count(*)`.mapWith(Number) })
       .from(collections)
       .innerJoin(users, eq(users.id, collections.ownerId))
+      .leftJoin(parentCollection, eq(parentCollection.id, collections.parentId))
       .where(where),
   ])
   return {
@@ -115,8 +140,58 @@ export async function getPublicCollections(f: CollectionFilters) {
   }
 }
 
+export type SavedCollectionFilters = {
+  userId: string
+  q?: string
+  sort?: SortKey
+  page?: number
+}
+
+/** Saved collections are always restricted to PUBLIC collections for the current user. */
+export async function getSavedCollections(f: SavedCollectionFilters) {
+  const requestedPage = f.page ?? 1
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const sort = f.sort ?? "recent"
+  const where = and(
+    eq(collectionSaves.userId, f.userId),
+    buildWhere({ q: f.q })
+  )
+  const orderBy =
+    sort === "recent" ? desc(collectionSaves.createdAt) : ORDER[sort]
+
+  const [items, [{ total }]] = await Promise.all([
+    db
+      .select(cardColumns)
+      .from(collectionSaves)
+      .innerJoin(collections, eq(collections.id, collectionSaves.collectionId))
+      .innerJoin(users, eq(users.id, collections.ownerId))
+      .leftJoin(contributorProfiles, eq(contributorProfiles.userId, users.id))
+      .where(where)
+      .orderBy(orderBy, asc(collections.id))
+      .limit(PAGE_SIZE)
+      .offset((page - 1) * PAGE_SIZE),
+    db
+      .select({ total: sql<number>`count(*)`.mapWith(Number) })
+      .from(collectionSaves)
+      .innerJoin(collections, eq(collections.id, collectionSaves.collectionId))
+      .innerJoin(users, eq(users.id, collections.ownerId))
+      .where(where),
+  ])
+
+  return {
+    items,
+    total,
+    page,
+    pageSize: PAGE_SIZE,
+    totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  }
+}
+
 // Options come only from PUBLISHED notes inside PUBLIC collections.
-export async function getCollectionFilterOptions() {
+export async function getCollectionFilterOptions(
+  options: { topLevelOnly?: boolean } = {}
+) {
   const distinct = async (
     col:
       typeof notes.subject | typeof notes.course | typeof notes.educationLevel
@@ -130,18 +205,47 @@ export async function getCollectionFilterOptions() {
           eq(collectionNotes.collectionId, collections.id)
         )
         .innerJoin(notes, eq(notes.id, collectionNotes.noteId))
-        .where(and(PUBLIC, publishedNote))
+        .leftJoin(
+          parentCollection,
+          eq(parentCollection.id, collections.parentId)
+        )
+        .where(
+          and(
+            PUBLIC,
+            options.topLevelOnly ? publicIndexEntry : undefined,
+            publishedNote
+          )
+        )
         .orderBy(asc(col))
     )
       .map((r) => r.v)
       .filter((v) => v && v !== "Unknown")
-  const [subjects, courses, levels] = await Promise.all([
+  const [subjects, courses, levels, creators] = await Promise.all([
     distinct(notes.subject),
     distinct(notes.course),
     distinct(notes.educationLevel),
+    db
+      .selectDistinct({
+        value: users.id,
+        name: users.name,
+        username: users.username,
+      })
+      .from(collections)
+      .innerJoin(users, eq(users.id, collections.ownerId))
+      .leftJoin(parentCollection, eq(parentCollection.id, collections.parentId))
+      .where(and(PUBLIC, options.topLevelOnly ? publicIndexEntry : undefined))
+      .orderBy(asc(users.name), asc(users.username)),
   ])
   const opt = (v: string) => ({ value: v, label: v })
-  return { subjects: subjects.map(opt), courses: courses.map(opt), levels }
+  return {
+    subjects: subjects.map(opt),
+    courses: courses.map(opt),
+    levels,
+    creators: creators.map((creator) => ({
+      value: creator.value,
+      label: `${creator.name} (@${creator.username})`,
+    })),
+  }
 }
 
 export async function getPublicCollectionBySlug(
@@ -256,4 +360,23 @@ export async function isCollectionSaved(
     )
     .limit(1)
   return !!r
+}
+
+export async function getSavedCollectionIds(
+  userId: string,
+  collectionIds: string[]
+) {
+  if (collectionIds.length === 0) return new Set<string>()
+
+  const rows = await db
+    .select({ collectionId: collectionSaves.collectionId })
+    .from(collectionSaves)
+    .where(
+      and(
+        eq(collectionSaves.userId, userId),
+        inArray(collectionSaves.collectionId, collectionIds)
+      )
+    )
+
+  return new Set(rows.map((row) => row.collectionId))
 }

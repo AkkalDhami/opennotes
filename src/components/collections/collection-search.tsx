@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select"
 import { Route } from "next"
 import { Input } from "@/components/ui/input"
+import { cn } from "cn"
 
 const SORTS = [
   { value: "recent", label: "Most recent" },
@@ -38,7 +39,7 @@ export function useUrlState() {
   }
 }
 
-export function CollectionSearch() {
+export function CollectionSearch({ basePath }: { basePath?: string }) {
   const sp = useSearchParams(),
     set = useUrlState()
   const [q, setQ] = useState(sp.get("q") ?? "")
@@ -60,11 +61,15 @@ export function CollectionSearch() {
       />
       <Input
         value={q}
+        autoFocus
         onChange={(e) => setQ(e.target.value)}
         type="search"
         aria-label="Search collections"
         placeholder="Search collections, subjects, courses, contributors..."
-        className="h-14 pr-6 pl-12"
+        className={cn(
+          "h-14 rounded-lg pr-6 pl-12 focus-visible:ring-0",
+          basePath === "/profile/saved-collections" && "h-9"
+        )}
       />
     </div>
   )

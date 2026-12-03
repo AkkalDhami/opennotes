@@ -3,13 +3,16 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import type { Route } from "next"
+import toast from "react-hot-toast"
 
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowLeft02Icon,
   ArrowRight01Icon,
   ArrowUpRight01Icon,
+  Cancel01Icon,
   Edit02Icon,
   File01Icon,
   Folder01Icon,
@@ -30,9 +33,13 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { useModal } from "@/hooks/use-modal-store"
 import { notifyShareResult, useWebShare } from "@/hooks/use-web-share"
-import { getCollectionOverview } from "@/lib/user/collections"
+import {
+  getCollectionOverview,
+  removeNoteFromCollection,
+} from "@/lib/user/collections"
 import type {
   CollectionChildSummary,
   CollectionNotePreview,
@@ -164,7 +171,15 @@ function ChildRow({
   )
 }
 
-function NoteRow({ note }: { note: CollectionNotePreview }) {
+function NoteRow({
+  note,
+  onRemove,
+  isRemoving,
+}: {
+  note: CollectionNotePreview
+  onRemove: () => void
+  isRemoving: boolean
+}) {
   const meta = [
     note.subject,
     note.pageCount ? `${note.pageCount} pages` : null,
@@ -202,28 +217,52 @@ function NoteRow({ note }: { note: CollectionNotePreview }) {
 
   // Only a published note has a page to open — a draft's public URL 404s, so
   // it stays a plain row with its status on show instead of a broken link.
-  if (note.status !== "PUBLISHED") {
-    return (
-      <div className="flex items-center gap-3 rounded-lg px-3 py-2.5">
+  const content =
+    note.status === "PUBLISHED" ? (
+      <Link
+        href={`/notes/${note.slug}` as Route}
+        className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {body}
+        <HugeiconsIcon
+          icon={ArrowUpRight01Icon}
+          size={16}
+          color="currentColor"
+          strokeWidth={2}
+          className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+        />
+      </Link>
+    ) : (
+      <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5">
         {body}
       </div>
     )
-  }
 
   return (
-    <Link
-      href={`/notes/${note.slug}` as Route}
-      className="group flex items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {body}
-      <HugeiconsIcon
-        icon={ArrowUpRight01Icon}
-        size={16}
-        color="currentColor"
-        strokeWidth={2}
-        className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-      />
-    </Link>
+    <div className="group flex items-center gap-1 rounded-lg hover:bg-muted/40">
+      {content}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        disabled={isRemoving}
+        onClick={onRemove}
+        aria-label={`Remove ${note.title} from collection`}
+        title="Remove from collection"
+        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+      >
+        {isRemoving ? (
+          <Spinner />
+        ) : (
+          <HugeiconsIcon
+            icon={Cancel01Icon}
+            size={16}
+            color="currentColor"
+            strokeWidth={2}
+          />
+        )}
+      </Button>
+    </div>
   )
 }
 
@@ -252,6 +291,7 @@ function OverviewSkeleton({ name }: { name?: string }) {
 
 export function CollectionDetailsDialog() {
   const { close, isOpen, type, data, open } = useModal()
+  const router = useRouter()
   const isModalOpen = isOpen && type === "collection-details"
 
   const seed = data.collectionDetails
@@ -262,6 +302,8 @@ export function CollectionDetailsDialog() {
   const [overview, setOverview] = useState<CollectionOverview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, startLoading] = useTransition()
+  const [removingNoteId, setRemovingNoteId] = useState<string | null>(null)
+  const [isRemoving, startRemoving] = useTransition()
 
   const cache = useRef(new Map<string, CollectionOverview>())
 
@@ -330,6 +372,40 @@ export function CollectionDetailsDialog() {
           `A collection of study notes on ${APP_NAME}.`,
       })
       notifyShareResult(result, { failed: "Couldn't share this collection" })
+    })
+  }
+
+  function handleRemoveNote(noteId: string) {
+    if (!collection || !overview) return
+
+    setRemovingNoteId(noteId)
+    startRemoving(async () => {
+      try {
+        const result = await removeNoteFromCollection({
+          collectionId: collection.id,
+          noteId,
+        })
+        if (!result.ok) {
+          toast.error(result.error)
+          return
+        }
+
+        const nextOverview: CollectionOverview = {
+          ...overview,
+          notes: overview.notes.filter((note) => note.id !== noteId),
+          stats: {
+            ...overview.stats,
+            noteCount: Math.max(0, overview.stats.noteCount - 1),
+          },
+        }
+        setOverview(nextOverview)
+        if (activeId) cache.current.set(activeId, nextOverview)
+
+        toast.success("Note removed from collection")
+        router.refresh()
+      } finally {
+        setRemovingNoteId(null)
+      }
     })
   }
 
@@ -510,7 +586,12 @@ export function CollectionDetailsDialog() {
                   ) : (
                     <div className="-mx-1 space-y-0.5">
                       {overview.notes.map((note) => (
-                        <NoteRow key={note.id} note={note} />
+                        <NoteRow
+                          key={note.id}
+                          note={note}
+                          isRemoving={isRemoving && removingNoteId === note.id}
+                          onRemove={() => handleRemoveNote(note.id)}
+                        />
                       ))}
 
                       {overview.stats.noteCount > overview.notes.length && (

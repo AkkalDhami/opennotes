@@ -8,10 +8,10 @@ import { ErrorContainer } from "@/components/ui/error-container"
 
 export default function ErrorPage({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }) {
   useEffect(() => {
     console.error(error)
@@ -33,7 +33,7 @@ export default function ErrorPage({
       <p className="text-base text-muted-foreground">
         Try again, or come back in a moment.
       </p>
-      <Button variant="outline" onClick={() => reset()}>
+      <Button variant="outline" onClick={() => retry()}>
         Try again
       </Button>
     </ErrorContainer>

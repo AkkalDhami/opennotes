@@ -1,16 +1,18 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Route } from "next";
+import { Route } from "next"
 
 // Server component: plain links, so every page is crawlable, shareable and refresh-safe.
 export function CollectionPagination({
   page,
   totalPages,
   params,
+  basePath = "/collections",
 }: {
   page: number
   totalPages: number
   params: Record<string, string | undefined>
+  basePath?: string
 }) {
   if (totalPages <= 1) return null
   const href = (p: number) => {
@@ -20,7 +22,7 @@ export function CollectionPagination({
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     p > 1 ? q.set("page", String(p)) : q.delete("page")
     const s = q.toString()
-    return s ? `/collections?${s}` : "/collections"
+    return s ? `${basePath}?${s}` : basePath
   }
   const pages = [...new Set([1, page - 1, page, page + 1, totalPages])]
     .filter((p) => p >= 1 && p <= totalPages)

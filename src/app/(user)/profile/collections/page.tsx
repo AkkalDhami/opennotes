@@ -1,3 +1,4 @@
+import { ContributorProfileCta } from "@/components/contributors/contributor-profile-cta"
 import { PageHeader } from "@/components/shared/page-header"
 import { DashboardContainer } from "@/components/ui/dashboard-container"
 import { CollectionGrid } from "@/components/user/collections/collection-grid"
@@ -60,6 +61,7 @@ export default async function page(props: PageProps<"/profile/collections">) {
     <DashboardContainer>
       <PageHeader
         title="My Collections"
+        highlight="Collections"
         description="Create and organize your notes into collections."
       >
         <CreateCollectionButton
@@ -106,6 +108,8 @@ export default async function page(props: PageProps<"/profile/collections">) {
           </Suspense>
         )}
       </div>
+
+      <ContributorProfileCta href="/profile/contribute" className="mt-8" />
     </DashboardContainer>
   )
 }

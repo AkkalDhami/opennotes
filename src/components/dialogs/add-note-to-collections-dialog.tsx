@@ -24,8 +24,8 @@ import { Spinner } from "@/components/ui/spinner"
 
 import { useModal } from "@/hooks/use-modal-store"
 import {
-  addNoteToCollections,
   getCollectionPickerData,
+  updateNoteCollections,
 } from "@/lib/user/collection-notes"
 import { CollectionTreeNode } from "@/lib/user/collection-queries"
 import {
@@ -37,7 +37,7 @@ import { CreateCollectionInlineForm } from "@/components/user/collections/create
 import { CollectionPickerTree } from "@/components/user/collections/collection-picker-tree"
 
 const AddToCollectionsFormSchema = z.object({
-  collectionIds: z.array(z.uuid()).min(1, "Select at least one collection"),
+  collectionIds: z.array(z.uuid()).max(100),
 })
 type AddToCollectionsFormValues = z.infer<typeof AddToCollectionsFormSchema>
 
@@ -53,7 +53,6 @@ export function AddNoteToCollectionsDialog() {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const [tree, setTree] = useState<CollectionTreeNode[]>([])
-  const [alreadyAddedIds, setAlreadyAddedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState("")
   const [isCreating, setIsCreating] = useState(false)
   const [manualExpandIds, setManualExpandIds] = useState<Set<string>>(new Set())
@@ -78,16 +77,24 @@ export function AddNoteToCollectionsDialog() {
     }
 
     setTree(result.data.tree)
-    setAlreadyAddedIds(new Set(result.data.noteCollectionIds))
     return result.data
   }
 
   // Load fresh picker data every time the dialog opens for a note, since
   // collection membership can change between opens.
   useEffect(() => {
-    if (isModalOpen && noteId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      fetchPickerData()
+    if (!isModalOpen || !noteId) return
+
+    let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchPickerData().then((fresh) => {
+      if (!cancelled && fresh) {
+        form.reset({ collectionIds: fresh.noteCollectionIds })
+      }
+    })
+
+    return () => {
+      cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen, noteId])
@@ -113,8 +120,6 @@ export function AddNoteToCollectionsDialog() {
   const selectedCount = selectedIds.length
 
   function handleToggle(node: CollectionTreeNode) {
-    if (alreadyAddedIds.has(node.id)) return
-
     const current = form.getValues("collectionIds")
     const next = current.includes(node.id)
       ? current.filter((id) => id !== node.id)
@@ -138,9 +143,10 @@ export function AddNoteToCollectionsDialog() {
       setManualExpandIds((prev) => new Set([...prev, ...ancestors]))
     }
 
+    const current = form.getValues("collectionIds")
     form.setValue(
       "collectionIds",
-      [...form.getValues("collectionIds"), created.id],
+      current.includes(created.id) ? current : [...current, created.id],
       { shouldValidate: true, shouldDirty: true }
     )
   }
@@ -150,7 +156,6 @@ export function AddNoteToCollectionsDialog() {
     setSearch("")
     setIsCreating(false)
     setTree([])
-    setAlreadyAddedIds(new Set())
     setManualExpandIds(new Set())
     setLoadError(null)
     form.reset({ collectionIds: [] })
@@ -160,7 +165,7 @@ export function AddNoteToCollectionsDialog() {
     if (!noteId) return
 
     startSubmitTransition(async () => {
-      const result = await addNoteToCollections({
+      const result = await updateNoteCollections({
         noteId,
         collectionIds: values.collectionIds,
       })
@@ -173,20 +178,25 @@ export function AddNoteToCollectionsDialog() {
         return
       }
 
-      const { addedCount, alreadyExistingCount } = result.data
-      const addedMessage = `Note added to ${addedCount} ${
-        addedCount === 1 ? "collection" : "collections"
-      }`
+      const { addedCount, removedCount } = result.data
+      const changes = [
+        addedCount > 0
+          ? `added to ${addedCount} ${
+              addedCount === 1 ? "collection" : "collections"
+            }`
+          : null,
+        removedCount > 0
+          ? `removed from ${removedCount} ${
+              removedCount === 1 ? "collection" : "collections"
+            }`
+          : null,
+      ].filter(Boolean)
 
-      if (alreadyExistingCount > 0) {
-        toast.success(
-          `${addedMessage}. ${alreadyExistingCount} ${
-            alreadyExistingCount === 1 ? "collection" : "collections"
-          } already contained this note.`
-        )
-      } else {
-        toast.success(addedMessage)
-      }
+      toast.success(
+        changes.length > 0
+          ? `Note ${changes.join(" and ")}.`
+          : "Collection memberships are unchanged."
+      )
 
       handleClose()
       router.refresh()
@@ -208,18 +218,18 @@ export function AddNoteToCollectionsDialog() {
         >
           <FieldGroup className="min-h-0 flex-1 gap-4">
             <DialogHeader>
-              <DialogTitle>Add to collections</DialogTitle>
+              <DialogTitle>Manage collections</DialogTitle>
               <DialogDescription>
                 {noteTitle ? (
                   <>
-                    Choose collections to add{" "}
+                    Choose collections for{" "}
                     <strong className="font-medium text-foreground">
                       {noteTitle}
-                    </strong>{" "}
-                    to.
+                    </strong>
+                    . Uncheck a collection to remove this note from it.
                   </>
                 ) : (
-                  "Choose collections to add this note to."
+                  "Choose collections for this note. Uncheck a collection to remove it."
                 )}
               </DialogDescription>
             </DialogHeader>
@@ -292,7 +302,6 @@ export function AddNoteToCollectionsDialog() {
                   <CollectionPickerTree
                     nodes={visibleTree}
                     selectedIds={selectedIdSet}
-                    alreadyAddedIds={alreadyAddedIds}
                     forceExpandIds={forceExpandIds}
                     onToggle={handleToggle}
                   />
@@ -335,6 +344,9 @@ export function AddNoteToCollectionsDialog() {
 
           <DialogFooter className="mt-4 flex items-center justify-between gap-3 sm:justify-between">
             <span className="text-sm text-muted-foreground">
+              {form.formState.isDirty && (
+                <span className="mr-1.5 text-foreground">Unsaved changes</span>
+              )}
               {selectedCount === 0
                 ? "No collections selected"
                 : `${selectedCount} ${
@@ -356,17 +368,15 @@ export function AddNoteToCollectionsDialog() {
                 type="submit"
                 form="add-note-to-collections-form"
                 disabled={
-                  isSubmitting || selectedCount === 0 || isLoadingPicker
+                  isSubmitting || !form.formState.isDirty || isLoadingPicker
                 }
               >
                 {isSubmitting ? (
                   <>
-                    <Spinner /> Adding...
+                    <Spinner /> Saving...
                   </>
-                ) : selectedCount === 0 ? (
-                  "Add to collection"
                 ) : (
-                  `Add to ${selectedCount}`
+                  "Save changes"
                 )}
               </Button>
             </div>

@@ -11,7 +11,6 @@ import {
 } from "@hugeicons/core-free-icons"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { formatCompactNumber } from "@/utils/format"
 

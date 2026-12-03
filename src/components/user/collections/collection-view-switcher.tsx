@@ -13,11 +13,13 @@ export type CollectionView = "grid" | "list"
 interface CollectionViewSwitcherProps {
   value: CollectionView
   className?: string
+  label?: string
 }
 
 export function CollectionViewSwitcher({
   value,
   className,
+  label = "Collection view",
 }: CollectionViewSwitcherProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -36,7 +38,7 @@ export function CollectionViewSwitcher({
   return (
     <div
       role="group"
-      aria-label="Collection view"
+      aria-label={label}
       className={cn(
         "inline-flex items-center rounded-lg border bg-muted/40 p-1",
         className
