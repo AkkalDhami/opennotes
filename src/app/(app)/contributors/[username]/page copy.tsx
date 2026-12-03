@@ -58,9 +58,7 @@ export async function generateMetadata({
 
   const title = `${contributor.displayName}(@${contributor.username}) — ${APP_NAME} Contributor`
 
-  const description =
-    contributor.bio ||
-    `${contributor.displayName} has shared educational notes and study materials with the ${APP_NAME} learning community.`
+  const description = `${contributor.displayName} has shared educational notes and study materials with the ${APP_NAME} learning community.`
 
   return {
     title,
@@ -249,15 +247,6 @@ export default async function ContributorDetailPage({
               </p>
             </div>
           </div>
-
-          {contributor.bio && (
-            <div className="space-y-1">
-              <h4 className="text-lg font-medium text-foreground">Bio:</h4>
-              <p className="mt-1 max-w-md text-base text-muted-foreground">
-                {contributor.bio}
-              </p>
-            </div>
-          )}
 
           {contributor.subjects.length > 0 && (
             <div className="space-y-1">
