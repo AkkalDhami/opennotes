@@ -33,7 +33,13 @@ export function VerifiedUserAvatar({
           src={avatarUrl ?? undefined}
           alt={`${displayName}'s avatar`}
         />
-        <AvatarFallback className="text-lg">
+        <AvatarFallback
+          className={cn(
+            "text-lg",
+            size === "md" && "text-xl",
+            size === "lg" && "text-2xl"
+          )}
+        >
           {getInitials(displayName)}
         </AvatarFallback>
       </Avatar>
@@ -45,11 +51,11 @@ export function VerifiedUserAvatar({
           strokeWidth={2}
           className={cn(
             "size-5",
-            "absolute -right-0.5 bottom-0.5 flex items-center justify-center rounded-full bg-background",
+            "absolute right-[1.34px] bottom-0.5 flex items-center justify-center rounded-full bg-background",
             emailVerified && "fill-blue-600 stroke-blue-600 text-white",
             size === "sm" && "size-3",
-            size === "md" && "size-4",
-            size === "lg" && "size-5"
+            size === "md" && "-right-0.5 size-4",
+            size === "lg" && "right-1 size-5"
           )}
         />
       )}

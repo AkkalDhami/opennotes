@@ -46,6 +46,8 @@ export function ContributorCreateProfileDialog({
 
         <ContributorProfileForm
           mode="settings"
+          allowPristineSubmit
+          submitLabel="Create profile"
           defaultValues={{
             type: contributor.type,
             bio: contributor.bio ?? "",

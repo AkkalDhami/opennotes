@@ -1,7 +1,14 @@
 import {
   Award01Icon,
+  BookOpen01Icon,
+  CrownIcon,
   Diamond01Icon,
+  Download01Icon,
+  DownloadCircle01Icon,
+  Files01Icon,
   FireIcon,
+  Medal01Icon,
+  Notebook01Icon,
   Rocket01Icon,
   SparklesIcon,
   StarIcon,
@@ -63,9 +70,17 @@ export function getTierPresentation(tier: number): TierPresentation {
 
 /** Every badge slug maps to an icon independent of its DB row. */
 const BADGE_ICON_OVERRIDES: Record<string, IconSvgObject> = {
-  "top-contributor": Diamond01Icon,
-  "consistent-contributor": FireIcon,
+  "first-contribution": BookOpen01Icon,
+  "5-published-notes": Files01Icon,
+  "10-published-notes": Notebook01Icon,
+  "25-published-notes": Medal01Icon,
+  "100-published-notes": CrownIcon,
+  "100-downloads": Download01Icon,
+  "1000-downloads": DownloadCircle01Icon,
+  "10000-downloads": Rocket01Icon,
   "multi-subject-contributor": SparklesIcon,
+  "consistent-contributor": FireIcon,
+  "top-contributor": Diamond01Icon,
 }
 
 export function getBadgeIcon(slug: string, tier: number): IconSvgObject {

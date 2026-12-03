@@ -77,8 +77,16 @@ export async function getContributionActivity({
 
   const counts = new Map(rows.map((row) => [row.date, Number(row.count)]))
 
-  const days: ContributionDay[] = []
+  return buildContributionActivity(year, counts)
+}
 
+export function buildContributionActivity(
+  year: number,
+  counts: Map<string, number>
+): ContributionActivity {
+  const startDate = new Date(Date.UTC(year, 0, 1))
+  const endDate = new Date(Date.UTC(year + 1, 0, 1))
+  const days: ContributionDay[] = []
   const current = new Date(startDate)
 
   while (current < endDate) {
@@ -95,9 +103,7 @@ export async function getContributionActivity({
   }
 
   const total = days.reduce((sum, day) => sum + day.count, 0)
-
   const activeDays = days.filter((day) => day.count > 0).length
-
   const longestStreak = getLongestStreak(days)
 
   return {
