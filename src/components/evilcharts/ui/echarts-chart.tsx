@@ -138,6 +138,7 @@ export type ResolvedColors = {
     border: string
     foreground: string
     background: string
+    primary: string
   }
 }
 
@@ -175,6 +176,7 @@ export function resolveColors(
     border: readToken("text-border"),
     foreground: readToken("text-foreground"),
     background: readToken("text-background"),
+    primary: readToken("text-primary"),
   }
   container.removeChild(probe)
 

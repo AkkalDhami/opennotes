@@ -108,7 +108,7 @@ export function ParsedProfileCta({ pathname }: { pathname: string }) {
         title="Share Your Knowledge"
         description="Have useful notes? Share them with students everywhere."
         buttonLabel="Share Your Notes"
-        href="/contribution"
+        href="/profile/contribute"
       />
     )
   }

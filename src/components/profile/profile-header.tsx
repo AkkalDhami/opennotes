@@ -92,11 +92,6 @@ export function ProfileHeader({ profile }: ProfileHeaderProps) {
                 })}
               </span>
             </div>
-            {profile.bio ? (
-              <p className="max-w-xl text-sm text-foreground/80">
-                {profile.bio}
-              </p>
-            ) : null}
           </div>
         </div>
 
@@ -124,7 +119,6 @@ export function ProfileHeader({ profile }: ProfileHeaderProps) {
                     name: profile.name,
                     username: profile.username,
                     avatar: profile.avatarUrl,
-                    bio: profile.bio,
                     avatarId: profile.avatarId,
                   },
                 })

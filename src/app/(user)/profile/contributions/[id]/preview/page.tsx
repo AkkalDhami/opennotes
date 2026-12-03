@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, ne } from "drizzle-orm"
 import { notFound } from "next/navigation"
 
 import { PrivateNotePreview } from "@/components/notes/private-note-preview"
@@ -19,7 +19,13 @@ export default async function ContributionPreviewPage(
   const [note] = await db
     .select({ id: notes.id, title: notes.title })
     .from(notes)
-    .where(and(eq(notes.id, id), eq(notes.contributorId, user.id)))
+    .where(
+      and(
+        eq(notes.id, id),
+        eq(notes.contributorId, user.id),
+        ne(notes.status, "REMOVED")
+      )
+    )
     .limit(1)
 
   if (!note) {

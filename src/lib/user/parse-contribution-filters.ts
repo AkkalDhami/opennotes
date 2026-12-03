@@ -2,7 +2,11 @@ import { NoteStatus } from "@/db"
 import { NOTE_STATUSES } from "@/validations/note"
 import { SORT_OPTIONS, SortOption } from "@/types/profile"
 
-export type NotesView = "table" | "card"
+const USER_CONTRIBUTION_STATUSES = NOTE_STATUSES.filter(
+  (status) => status !== "REMOVED"
+)
+
+export type NotesView = "table" | "card" | "list"
 
 export function parseParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
@@ -10,7 +14,7 @@ export function parseParam(value: string | string[] | undefined) {
 
 export function parseStatus(value: string | undefined): NoteStatus | "ALL" {
   if (!value || value === "ALL") return "ALL"
-  return NOTE_STATUSES.includes(value as NoteStatus)
+  return USER_CONTRIBUTION_STATUSES.some((status) => status === value)
     ? (value as NoteStatus)
     : "ALL"
 }
@@ -21,6 +25,11 @@ export function parseSort(value: string | undefined): SortOption {
     : "newest"
 }
 
-export function parseNotesView(value: string | undefined): NotesView {
-  return value === "card" ? "card" : "table"
+export function parseNotesView(
+  value: string | undefined,
+  fallback: NotesView = "table"
+): NotesView {
+  return value === "card" || value === "list" || value === "table"
+    ? value
+    : fallback
 }

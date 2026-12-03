@@ -1,8 +1,9 @@
 import "server-only"
-import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, exists, ilike, ne, or, sql, type SQL } from "drizzle-orm"
 
 import { db, NoteStatus } from "@/db"
 import { notes } from "@/db"
+import { bookmarks } from "@/db/schemas/bookmark.schema"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import {
   ContributionFilters,
@@ -35,10 +36,15 @@ const contributionColumns = {
   createdAt: notes.createdAt,
   publishedAt: notes.publishedAt,
   rejectionReason: notes.rejectionReason,
+  fileSizeBytes: notes.fileSizeBytes,
+  pageCount: notes.pageCount,
 } as const
 
 function buildFilterConditions(userId: string, filters: ContributionFilters) {
-  const conditions = [eq(notes.contributorId, userId)]
+  const conditions = [
+    eq(notes.contributorId, userId),
+    ne(notes.status, "REMOVED"),
+  ]
 
   if (filters.status && filters.status !== "ALL") {
     conditions.push(eq(notes.status, filters.status))
@@ -108,9 +114,20 @@ export async function getUserContributions(
   const whereClause = buildFilterConditions(currentUser.id, filters)
   const orderBy = resolveSort(filters.sort)
 
+  // Bookmark state is per-viewer, use a correlated EXISTS subquery
+  const isBookmarked: SQL<boolean> = exists(
+    db
+      .select({ one: sql`1` })
+      .from(bookmarks)
+      .where(and(eq(bookmarks.noteId, notes.id), eq(bookmarks.userId, currentUser.id)))
+  ) as SQL<boolean>
+
   const [items, [{ totalCount }]] = await Promise.all([
     db
-      .select(contributionColumns)
+      .select({
+        ...contributionColumns,
+        bookmarked: isBookmarked,
+      })
       .from(notes)
       .where(whereClause)
       .orderBy(orderBy)
@@ -120,7 +137,10 @@ export async function getUserContributions(
   ])
 
   return {
-    items,
+    items: items.map(item => ({
+      ...item,
+      bookmarked: item.bookmarked ?? false,
+    })),
     page,
     pageSize: PAGE_SIZE,
     totalCount,
@@ -165,7 +185,9 @@ export async function getUserContributionStats(): Promise<ContributionStats> {
       totalViews: sql<number>`COALESCE(SUM(${notes.viewCount}), 0)::int`,
     })
     .from(notes)
-    .where(eq(notes.contributorId, currentUser.id))
+    .where(
+      and(eq(notes.contributorId, currentUser.id), ne(notes.status, "REMOVED"))
+    )
 
   if (!row) return empty
 
@@ -209,7 +231,9 @@ export async function getUserContributionFilterOptions(): Promise<ContributionFi
       course: notes.course,
     })
     .from(notes)
-    .where(eq(notes.contributorId, currentUser.id))
+    .where(
+      and(eq(notes.contributorId, currentUser.id), ne(notes.status, "REMOVED"))
+    )
 
   const subjects = new Set<string>()
   const levels = new Set<string>()

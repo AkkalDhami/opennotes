@@ -1,25 +1,26 @@
 import Link from "next/link"
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react"
 import {
-  FileUploadIcon,
-  File01Icon,
+  BookOpen01Icon,
   HeartIcon,
   Folder01Icon,
   Settings02Icon,
-  ArrowUpRight01Icon,
+  Bookmark01Icon,
+  Upload01Icon,
 } from "@hugeicons/core-free-icons"
 
 import { Button } from "@/components/ui/button"
 import { Route } from "next"
+import { SubHeading } from "@/components/ui/sub-heading"
 
 const ACTIONS: { icon: IconSvgElement; label: string; href: string }[] = [
   {
-    icon: FileUploadIcon,
+    icon: Upload01Icon,
     label: "Share Notes",
-    href: "/contribution",
+    href: "/profile/contribute",
   },
   {
-    icon: File01Icon,
+    icon: BookOpen01Icon,
     label: "My Notes",
     href: "/profile/notes",
   },
@@ -34,23 +35,21 @@ const ACTIONS: { icon: IconSvgElement; label: string; href: string }[] = [
     href: "/profile/collections",
   },
   {
+    icon: Bookmark01Icon,
+    label: "Saved Collections",
+    href: "/saved-collections",
+  },
+  {
     icon: Settings02Icon,
     label: "Settings",
     href: "/profile/settings",
-  },
-  {
-    icon: ArrowUpRight01Icon,
-    label: "Browse Notes",
-    href: "/notes",
   },
 ]
 
 export function DashboardQuickActions() {
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-medium tracking-tight text-foreground">
-        Quick actions
-      </h2>
+      <SubHeading as="h3">Quick actions</SubHeading>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {ACTIONS.map((action) => (
           <Button

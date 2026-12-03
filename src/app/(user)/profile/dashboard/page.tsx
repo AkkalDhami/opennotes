@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { FileUploadIcon } from "@hugeicons/core-free-icons"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
 
 import { DashboardStats } from "@/components/profile/dashboard-stats"
 import { DashboardQuickActions } from "@/components/profile/dashboard-quick-actions"
@@ -13,8 +13,14 @@ import { getUserDashboard } from "@/lib/user/get-dashboard"
 import { PageHeader } from "@/components/shared/page-header"
 import { DashboardContainer } from "@/components/ui/dashboard-container"
 import { Button } from "@/components/ui/button"
-import { getGreeting } from "@/utils/greeting"
+import { extractFirstName, getGreeting } from "@/utils/greeting"
 import { APP_NAME } from "@/constants/app.constants"
+import { ContributorProfileCta } from "@/components/contributors/contributor-profile-cta"
+import { Suspense } from "react"
+import { ContributorActivitySkeleton } from "@/components/contributors/contributor-profile-skeleton"
+import { ContributorActivity } from "@/components/contributors/contributor-activity"
+import { ContributorRecentActivitySection } from "@/components/contributors/contributor-profile"
+import { ContributionOverviewChart } from "@/components/contributors/contribution-overview-chart"
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -44,21 +50,22 @@ export default async function ProfileDashboardPage() {
     <DashboardContainer>
       <PageHeader
         title={greeting}
+        highlight={extractFirstName(dashboard?.profile.name || "")}
         description="See your activity, saved notes, and contributions at a glance."
       >
         <Button
+          variant="outline"
           nativeButton={false}
-          className="gap-2"
           render={
-            <Link href="/contribution">
+            <Link href="/" target="_blank" className="gap-2">
+              View platform
               <HugeiconsIcon
-                icon={FileUploadIcon}
+                icon={ArrowUpRight01Icon}
                 size={16}
                 color="currentColor"
                 strokeWidth={2}
                 className="size-4"
               />
-              Share notes
             </Link>
           }
         />
@@ -69,14 +76,29 @@ export default async function ProfileDashboardPage() {
       ) : (
         <>
           <DashboardStats stats={dashboard.stats} />
-          <DashboardQuickActions />
+          <Suspense fallback={<ContributorActivitySkeleton />}>
+            <ContributorActivity activity={dashboard.activity} />
+          </Suspense>
+
+          <Suspense fallback={<ContributorActivitySkeleton />}>
+            <ContributionOverviewChart data={dashboard.chartData} />
+          </Suspense>
           <DashboardRecentNotes notes={dashboard.recentNotes} />
           <DashboardSavedNotes
             notes={dashboard.savedNotes}
             total={dashboard.stats.savedNotes}
           />
+
+          <DashboardQuickActions />
+          <Suspense fallback={<ContributorActivitySkeleton />}>
+            <ContributorRecentActivitySection
+              activities={dashboard.recentActivities}
+            />
+          </Suspense>
         </>
       )}
+
+      <ContributorProfileCta href="/profile/contribute" className="mt-8" />
     </DashboardContainer>
   )
 }

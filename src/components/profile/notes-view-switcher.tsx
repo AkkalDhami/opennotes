@@ -1,6 +1,10 @@
 "use client"
 
-import { GridViewIcon, ListViewIcon } from "@hugeicons/core-free-icons"
+import {
+  GridViewIcon,
+  ListViewIcon,
+  TableIcon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
@@ -12,16 +16,19 @@ import { Route } from "next"
 interface NotesViewSwitcherProps {
   value: NotesView
   className?: string
+  availableViews?: NotesView[]
 }
 
 const VIEWS: { id: NotesView; label: string; icon: typeof GridViewIcon }[] = [
-  { id: "table", label: "Table", icon: ListViewIcon },
-  { id: "card", label: "Cards", icon: GridViewIcon },
+  { id: "table", label: "Table", icon: TableIcon },
+  { id: "card", label: "Card", icon: GridViewIcon },
+  { id: "list", label: "List", icon: ListViewIcon },
 ]
 
 export function NotesViewSwitcher({
   value,
   className,
+  availableViews = ["table", "card", "list"],
 }: NotesViewSwitcherProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -51,7 +58,7 @@ export function NotesViewSwitcher({
         className
       )}
     >
-      {VIEWS.map((view) => {
+      {VIEWS.filter((view) => availableViews.includes(view.id)).map((view) => {
         const isActive = value === view.id
         return (
           <Button
