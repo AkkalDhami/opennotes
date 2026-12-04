@@ -22,7 +22,6 @@ export function ProfileSettings({ user }: { user: UserType }) {
         cta={
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="sm"
               className="w-full gap-2 sm:w-auto"
               nativeButton={false}
               render={<Link href={"/profile/profile"} />}
@@ -49,7 +48,6 @@ export function ProfileSettings({ user }: { user: UserType }) {
                 })
               }
               variant="outline"
-              size="sm"
               className="w-full gap-2 sm:w-auto"
             >
               <HugeiconsIcon

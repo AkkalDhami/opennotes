@@ -177,11 +177,12 @@ export function UserProfile({ user }: { user: UserType }) {
               />
             </DropdownMenuGroup>
 
-            <DropdownMenuSeparator />
+            {/* <DropdownMenuSeparator /> */}
 
             <DropdownMenuItem
               onClick={() => setLogoutOpen(true)}
               variant="destructive"
+              className="hidden"
             >
               <HugeiconsIcon icon={LogoutIcon} strokeWidth={2} />
               Log out

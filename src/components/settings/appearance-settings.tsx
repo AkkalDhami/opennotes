@@ -21,7 +21,10 @@ export function AppearanceSettings() {
           <DisplayModeSelector />
         </SettingsSection>
 
-        <SettingsSection title="Color theme" cta={<DarkModeVariantSelector />}>
+        <SettingsSection
+          title="Color theme"
+          cta={<DarkModeVariantSelector className="mb-4" />}
+        >
           <ThemeSelector />
         </SettingsSection>
 
