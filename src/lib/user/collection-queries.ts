@@ -571,26 +571,60 @@ export const getPublicCollectionOwner = cache(
   }
 )
 
-/** Public subcollections only — a private child stays hidden on a public page. */
-export async function getPublicChildCollections(parentId: string) {
+/** Public descendants only — private branches stay hidden on public pages. */
+export async function getPublicChildCollections(
+  parentId: string
+): Promise<CollectionTreeNode[]> {
+  const [parent] = await db
+    .select({
+      ownerId: collections.ownerId,
+      visibility: collections.visibility,
+    })
+    .from(collections)
+    .where(eq(collections.id, parentId))
+    .limit(1)
+
+  if (!parent || parent.visibility !== "PUBLIC") return []
+
   const flat = await db
     .select()
     .from(collections)
     .where(
       and(
-        eq(collections.parentId, parentId),
+        eq(collections.ownerId, parent.ownerId),
         eq(collections.visibility, "PUBLIC")
       )
     )
-    .orderBy(collections.position)
+  const childrenByParent = new Map<string, CollectionRecord[]>()
+  for (const collection of flat) {
+    if (!collection.parentId) continue
+    const siblings = childrenByParent.get(collection.parentId) ?? []
+    siblings.push(collection)
+    childrenByParent.set(collection.parentId, siblings)
+  }
+
+  const descendantIds = new Set<string>()
+  const parentsToVisit = [parentId]
+  for (let index = 0; index < parentsToVisit.length; index++) {
+    for (const child of childrenByParent.get(parentsToVisit[index]) ?? []) {
+      if (child.id === parentId || descendantIds.has(child.id)) continue
+      descendantIds.add(child.id)
+      parentsToVisit.push(child.id)
+    }
+  }
+
+  const descendants = flat.filter((collection) =>
+    descendantIds.has(collection.id)
+  )
 
   const statsMap = await getStatsForCollections(
-    flat.map((c) => c.id),
+    descendants.map((collection) => collection.id),
     {
       publishedOnly: true,
     }
   )
-  return flat.map((c) => ({ ...c, stats: statsMap.get(c.id) ?? EMPTY_STATS }))
+
+  return buildCollectionTree(descendants, statsMap, { sort: "position" })
 }
 
 /**
