@@ -6,10 +6,7 @@ import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { ContributorProfileCta } from "@/components/contributors/contributor-profile-cta"
-import {
-  CollectionCard,
-  type CollectionView,
-} from "@/components/collections/collection-card"
+import { CollectionCard } from "@/components/collections/collection-card"
 import { CollectionPagination } from "@/components/collections/collection-pagination"
 import { CollectionSaveButton } from "@/components/collections/collection-save-button"
 import {
@@ -22,6 +19,11 @@ import { DashboardContainer } from "@/components/ui/dashboard-container"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CollectionGridSkeleton } from "@/components/user/collections/collection-grid-skeleton"
 import { CollectionViewSwitcher } from "@/components/user/collections/collection-view-switcher"
+import type { CollectionViewOption } from "@/components/user/collections/collection-view-switcher"
+import {
+  PublicCollectionTree,
+  type CollectionTreeViewNode,
+} from "@/components/collections/public-collection-tree"
 import { APP_NAME } from "@/constants/app.constants"
 import {
   getSavedCollections,
@@ -46,6 +48,52 @@ const COLLECTION_SORT_KEYS: SortKey[] = [
   "az",
 ]
 
+type SavedCollectionItem = Awaited<
+  ReturnType<typeof getSavedCollections>
+>["items"][number]
+
+type SavedCollectionTreeNode = CollectionTreeViewNode & {
+  parentId: string | null
+  children: SavedCollectionTreeNode[]
+}
+
+function buildSavedCollectionTree(
+  items: SavedCollectionItem[]
+): CollectionTreeViewNode[] {
+  const nodes: SavedCollectionTreeNode[] = items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    slug: item.slug,
+    description: item.description,
+    noteCount: item.noteCount,
+    parentId: item.parentId,
+    children: [],
+  }))
+  const nodesById = new Map(nodes.map((node) => [node.id, node]))
+  const roots: SavedCollectionTreeNode[] = []
+
+  for (const node of nodes) {
+    let ancestorId = node.parentId
+    const visited = new Set([node.id])
+    let hasCycle = false
+
+    while (ancestorId) {
+      if (visited.has(ancestorId)) {
+        hasCycle = true
+        break
+      }
+      visited.add(ancestorId)
+      ancestorId = nodesById.get(ancestorId)?.parentId ?? null
+    }
+
+    const parent = node.parentId ? nodesById.get(node.parentId) : undefined
+    if (parent && !hasCycle) parent.children.push(node)
+    else roots.push(node)
+  }
+
+  return roots
+}
+
 function parseCollectionSort(value: string | undefined): SortKey {
   return COLLECTION_SORT_KEYS.find((sort) => sort === value) ?? "recent"
 }
@@ -61,7 +109,7 @@ async function SavedCollectionsContent({
   query?: string
   sort: SortKey
   page: number
-  view: CollectionView
+  view: CollectionViewOption
 }) {
   const { items, total, totalPages } = await getSavedCollections({
     userId,
@@ -115,30 +163,40 @@ async function SavedCollectionsContent({
         {totalPages > 1 && ` · page ${page} of ${totalPages}`}
       </p>
 
-      <div
-        className={
-          view === "list"
-            ? "mt-4 border-b"
-            : "mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        }
-      >
-        {items.map((collection, index) => (
-          <CollectionCard
-            key={collection.id}
-            c={collection}
-            index={index}
-            href={buildCollectionSharePath(collection)}
-            view={view}
-            action={
-              <CollectionSaveButton
-                collectionId={collection.id}
-                initialSaved
-                compact
-              />
-            }
+      {view === "tree" ? (
+        <div className="mt-4">
+          <PublicCollectionTree
+            nodes={buildSavedCollectionTree(items)}
+            showSaveButtons
+            label="Saved collections"
           />
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div
+          className={
+            view === "list"
+              ? "mt-4 border-b"
+              : "mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          }
+        >
+          {items.map((collection, index) => (
+            <CollectionCard
+              key={collection.id}
+              c={collection}
+              index={index}
+              href={buildCollectionSharePath(collection)}
+              view={view}
+              action={
+                <CollectionSaveButton
+                  collectionId={collection.id}
+                  initialSaved
+                  compact
+                />
+              }
+            />
+          ))}
+        </div>
+      )}
 
       <CollectionPagination
         page={page}
@@ -172,8 +230,11 @@ export default async function SavedCollectionsPage(
   )
   const page =
     Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
-  const view: CollectionView =
-    parseParam(searchParams.view) === "list" ? "list" : "grid"
+  const requestedView = parseParam(searchParams.view)
+  const view: CollectionViewOption =
+    requestedView === "list" || requestedView === "tree"
+      ? requestedView
+      : "grid"
 
   return (
     <DashboardContainer>

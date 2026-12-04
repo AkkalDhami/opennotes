@@ -268,6 +268,7 @@ export default async function ContributorDetailPage({
         </h2>
         <div>
           <ContributorNotes
+            isOwner={true}
             notes={notes}
             page={page}
             totalPages={totalPages}
