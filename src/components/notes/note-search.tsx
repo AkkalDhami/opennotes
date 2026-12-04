@@ -122,7 +122,7 @@ export function NoteSearch() {
           className="h-full"
           {...autocomplete.inputProps}
         />
-        <InputGroupAddon align="inline-end" className="gap-1 pr-2">
+        <InputGroupAddon align="inline-end" className="gap-1 pr-2 sm:pr-4">
           {value && (
             <InputGroupButton
               size="icon-xs"

@@ -1,6 +1,10 @@
 "use client"
 
-import { GridViewIcon, ListViewIcon } from "@hugeicons/core-free-icons"
+import {
+  FolderTreeIcon,
+  GridViewIcon,
+  ListViewIcon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
@@ -9,15 +13,33 @@ import { cn } from "@/lib/utils"
 import { Route } from "next"
 
 export type CollectionView = "grid" | "list"
+export type CollectionViewOption = CollectionView | "tree"
+
+const VIEW_OPTIONS = {
+  grid: { label: "Grid", icon: GridViewIcon },
+  list: { label: "List", icon: ListViewIcon },
+  tree: { label: "Tree", icon: FolderTreeIcon },
+} satisfies Record<
+  CollectionViewOption,
+  { label: string; icon: typeof GridViewIcon }
+>
+
+const DEFAULT_VIEWS = [
+  "grid",
+  "tree",
+  "list",
+] as const satisfies readonly CollectionViewOption[]
 
 interface CollectionViewSwitcherProps {
-  value: CollectionView
+  value: CollectionViewOption
+  views?: readonly CollectionViewOption[]
   className?: string
   label?: string
 }
 
 export function CollectionViewSwitcher({
   value,
+  views = DEFAULT_VIEWS,
   className,
   label = "Collection view",
 }: CollectionViewSwitcherProps) {
@@ -25,7 +47,7 @@ export function CollectionViewSwitcher({
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  function changeView(nextView: CollectionView) {
+  function changeView(nextView: CollectionViewOption) {
     const params = new URLSearchParams(searchParams.toString())
 
     params.set("view", nextView)
@@ -44,39 +66,30 @@ export function CollectionViewSwitcher({
         className
       )}
     >
-      <Button
-        type="button"
-        variant={value === "grid" ? "secondary" : "ghost"}
-        size="icon-sm"
-        aria-label="Grid view"
-        aria-pressed={value === "grid"}
-        onClick={() => changeView("grid")}
-        className="size-8"
-      >
-        <HugeiconsIcon
-          icon={GridViewIcon}
-          size={18}
-          color="currentColor"
-          strokeWidth={2}
-        />
-      </Button>
+      {views.map((view) => {
+        const option = VIEW_OPTIONS[view]
 
-      <Button
-        type="button"
-        variant={value === "list" ? "secondary" : "ghost"}
-        size="icon-sm"
-        aria-label="List view"
-        aria-pressed={value === "list"}
-        onClick={() => changeView("list")}
-        className="size-8"
-      >
-        <HugeiconsIcon
-          icon={ListViewIcon}
-          size={18}
-          color="currentColor"
-          strokeWidth={2}
-        />
-      </Button>
+        return (
+          <Button
+            key={view}
+            type="button"
+            variant={value === view ? "secondary" : "ghost"}
+            size="sm"
+            aria-label={`${option.label} view`}
+            aria-pressed={value === view}
+            onClick={() => changeView(view)}
+            className="h-8 gap-1.5 px-2"
+          >
+            <HugeiconsIcon
+              icon={option.icon}
+              size={16}
+              color="currentColor"
+              strokeWidth={2}
+            />
+            <span>{option.label}</span>
+          </Button>
+        )
+      })}
     </div>
   )
 }

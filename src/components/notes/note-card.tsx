@@ -8,7 +8,6 @@ import { motion, useReducedMotion } from "motion/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowUpRight01Icon,
-  Cancel01Icon,
   Download01Icon,
   FolderAddIcon,
 } from "@hugeicons/core-free-icons"
@@ -16,8 +15,7 @@ import { PublicNote } from "@/types/note"
 import { formatFileSize, formatCompactNumber } from "@/lib/notes/format"
 import { cn } from "@/lib/utils"
 import { DownloadNoteButton } from "@/components/shared/download-note-button"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+import { buttonVariants } from "@/components/ui/button"
 import { Route } from "next"
 import { NoiseTexture } from "@/components/ui/noise-texture"
 import { Tilt } from "@/components/ui/tilt"
@@ -28,6 +26,7 @@ import { removeNoteFromCollection } from "@/lib/user/collections"
 
 import { getEducationNames } from "@/utils/get-edu-name"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button"
 
 interface NoteCardProps {
   note: PublicNote
@@ -97,36 +96,11 @@ export function NoteCard({
           <Link
             href={`/notes/${note.slug}`}
             className={cn(
-              "line-clamp-3 w-auto pr-8 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline",
-              collectionId && "pl-10"
+              "line-clamp-3 w-auto pr-8 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
             )}
           >
             {note.title}
           </Link>
-
-          {collectionId && (
-            <Button
-              type="button"
-              variant="destructive"
-              size="icon-sm"
-              disabled={isRemoving}
-              onClick={handleRemoveFromCollection}
-              aria-label={`Remove ${note.title} from collection`}
-              title="Remove from collection"
-              className="absolute top-3 left-3 z-10 bg-background/80"
-            >
-              {isRemoving ? (
-                <Spinner />
-              ) : (
-                <HugeiconsIcon
-                  icon={Cancel01Icon}
-                  size={16}
-                  color="currentColor"
-                  strokeWidth={2}
-                />
-              )}
-            </Button>
-          )}
 
           <NoteBookmarkButton
             noteId={note.id}
@@ -231,6 +205,16 @@ export function NoteCard({
               />
             </Link>
           </div>
+
+          {collectionId && (
+            <HoldToDeleteButton
+              className="mt-2"
+              label="Hold to remove note"
+              confirmedLabel="Note removed"
+              disabled={isRemoving}
+              onDelete={handleRemoveFromCollection}
+            />
+          )}
         </>
       </motion.div>
     </Tilt>

@@ -19,7 +19,7 @@ export function ContributorPreview({
   notes,
 }: ContributorPreviewProps) {
   return (
-    <div className="space-y-4 sm:p-4 lg:shadow-[0px_0px_50px_1px_#00000024] dark:lg:shadow-[0px_0px_50px_1px_#ffffff24]">
+    <div className="space-y-4 self-start sm:p-4 lg:sticky lg:top-24 lg:w-full lg:max-w-84 lg:shadow-[0px_0px_50px_1px_#00000024] dark:lg:shadow-[0px_0px_50px_1px_#ffffff24]">
       <SubHeading as="h3">Contributor Profile</SubHeading>
 
       <div className="space-y-4">
@@ -76,7 +76,7 @@ export function ContributorPreview({
 
           <div className="columns-1 gap-4">
             {notes?.map((note) => (
-              <NoteCard key={note.id} note={note} from="contributor" />
+              <NoteCard key={note.id} note={note} isOwner />
             ))}
           </div>
         </div>
