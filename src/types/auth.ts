@@ -4,6 +4,7 @@ export type SessionType = {
   refreshTokenHash: string
   userAgent: string
   ip: string
+  location?: string | null
   createdAt: Date
   expiresAt: Date
 }
