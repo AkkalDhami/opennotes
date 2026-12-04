@@ -129,8 +129,8 @@ export function UserMenu({
           />
         </DropdownMenuGroup>
 
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup className={"mb-3"}>
+        {/* <DropdownMenuSeparator /> */}
+        <DropdownMenuGroup className={"mb-3 hidden"}>
           <DropdownMenuItem
             onClick={() => setLogoutOpen(true)}
             variant="destructive"

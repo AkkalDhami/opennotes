@@ -252,7 +252,7 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
                   size={24}
                   color="currentColor"
                   strokeWidth={2}
-                  className="size-4"
+                  className="mt-[calc(1lh-1.2rem)] size-4 sm:mt-0"
                 />
                 Published{" "}
                 {formatDate(publishedDate, {
@@ -272,7 +272,7 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
                       size={24}
                       color="currentColor"
                       strokeWidth={2}
-                      className="size-4"
+                      className="mt-[calc(1lh - 1.2rem)] size-4 sm:mt-0"
                     />
                     Updated {formatRelativeTime(new Date(note.lastModifiedAt))}
                   </p>
@@ -286,15 +286,15 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
             <RelatedNotes note={note} />
           </Suspense>
         </div>
-        <div className="sticky top-16 self-start lg:w-full lg:max-w-84">
-          <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
-            <ContributorPreviewContent
-              contributor={note.contributor}
-              notesPromise={contributorNotesPromise}
-              noteSlug={note.slug}
-            />
-          </Suspense>
-        </div>
+        {/* <div className="sticky top-12 self-start lg:w-full lg:max-w-84"> */}
+        <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
+          <ContributorPreviewContent
+            contributor={note.contributor}
+            notesPromise={contributorNotesPromise}
+            noteSlug={note.slug}
+          />
+        </Suspense>
+        {/* </div> */}
       </div>
       <div className="flex items-center justify-end mask-b-from-40%">
         <Signature

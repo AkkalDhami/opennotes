@@ -91,7 +91,7 @@ export function ContributionHeader() {
           href="/guidelines"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium underline underline-offset-2 hover:text-primary"
+          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-4 hover:text-foreground"
         >
           Read full guidelines
         </Link>
@@ -108,7 +108,7 @@ export function ContributionHeader() {
               href={tool.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-muted-foreground underline underline-offset-4 hover:text-primary"
+              className="inline-flex items-center gap-1 font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
               {tool.label}
               <HugeiconsIcon

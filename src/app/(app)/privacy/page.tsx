@@ -13,7 +13,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       description="This policy explains what information OpenNotes collects and how that information is used to operate and improve the platform."
-      lastUpdated="August 2026"
+      lastUpdated="December 2026"
       sections={[
         {
           title: "Information We Collect",
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
             "Authentication information provided through supported sign-in providers.",
             "Educational content and metadata you voluntarily submit.",
             "Information about how you interact with notes and platform features.",
-            "Technical information such as browser, device, IP-derived security information, and request data where necessary for operating the service.",
+            "Technical information such as browser, device, IP address, approximate location derived from IP, and request data where necessary for operating the service.",
           ],
         },
 
@@ -31,6 +31,7 @@ export default function PrivacyPage() {
           items: [
             "To create and manage your OpenNotes account.",
             "To authenticate users and protect accounts.",
+            "To show approximate locations for active sessions so you can identify unfamiliar sign-ins.",
             "To process and publish educational contributions.",
             "To display contributor information associated with published notes.",
             "To measure note views and downloads.",

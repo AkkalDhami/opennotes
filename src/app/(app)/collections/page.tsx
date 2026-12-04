@@ -221,7 +221,11 @@ export default async function CollectionsPage({
               <CollectionSort />
             </Suspense>
             <Suspense>
-              <CollectionViewSwitcher value={view} className="shrink-0" />
+              <CollectionViewSwitcher
+                views={["grid", "list"]}
+                value={view}
+                className="shrink-0"
+              />
             </Suspense>
           </div>
         </div>

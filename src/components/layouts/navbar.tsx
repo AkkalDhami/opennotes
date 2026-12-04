@@ -145,7 +145,7 @@ export function Navbar() {
                     size={24}
                     color="currentColor"
                     strokeWidth={2}
-                    className="size-4"
+                    className="size-5"
                   />
                 </button>
               }

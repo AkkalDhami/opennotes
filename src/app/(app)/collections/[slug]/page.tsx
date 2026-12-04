@@ -16,8 +16,15 @@ import {
 
 import { NoteCard } from "@/components/notes/note-card"
 import { CollectionCard } from "@/components/collections/collection-card"
+import {
+  PublicCollectionTree,
+  type CollectionTreeViewNode,
+} from "@/components/collections/public-collection-tree"
 import { CollectionSaveButton } from "@/components/collections/collection-save-button"
-import { CollectionViewSwitcher } from "@/components/user/collections/collection-view-switcher"
+import {
+  CollectionViewSwitcher,
+  type CollectionViewOption,
+} from "@/components/user/collections/collection-view-switcher"
 import { buttonVariants } from "@/components/ui/button"
 import { APP_NAME } from "@/constants/app.constants"
 import { cn } from "@/lib/utils"
@@ -28,6 +35,7 @@ import {
   getPublicCollectionAncestors,
   getPublicCollectionByShareSlug,
   getPublicCollectionOwner,
+  type CollectionTreeNode,
   type CollectionRecord,
   type PublicCollectionOwner,
 } from "@/lib/user/collection-queries"
@@ -41,6 +49,19 @@ import { getCurrentUser } from "@/lib/auth/get-current-user"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PublicNote } from "@/types/note"
 import { Heading } from "@/components/ui/heading"
+
+function toCollectionTreeViewNodes(
+  nodes: CollectionTreeNode[]
+): CollectionTreeViewNode[] {
+  return nodes.map((node) => ({
+    id: node.id,
+    name: node.name,
+    slug: node.slug,
+    description: node.description,
+    noteCount: node.stats.noteCount,
+    children: toCollectionTreeViewNodes(node.children),
+  }))
+}
 
 type PublicCollectionPageProps = {
   params: Promise<{ slug: string }>
@@ -170,7 +191,7 @@ async function CollectionDetails({
 }: {
   childrenPromise: ReturnType<typeof getPublicChildCollections>
   notesPromise: Promise<PublicNote[]>
-  view: "grid" | "list"
+  view: CollectionViewOption
 }) {
   const [children, notes] = await Promise.all([childrenPromise, notesPromise])
   const noteCount = notes.length
@@ -227,13 +248,19 @@ async function CollectionDetails({
 
       {children.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold text-muted-foreground">
               Subcollections
             </h2>
-            <CollectionViewSwitcher value={view} label="Subcollection layout" />
+            <CollectionViewSwitcher
+              value={view}
+              views={["grid", "list", "tree"]}
+              label="Subcollection layout"
+            />
           </div>
-          {view === "list" ? (
+          {view === "tree" ? (
+            <PublicCollectionTree nodes={toCollectionTreeViewNodes(children)} />
+          ) : view === "list" ? (
             <div className="divide-y divide-border rounded-lg border bg-card">
               {children.map((child) => (
                 <Link
@@ -308,7 +335,8 @@ export default async function page({
   searchParams,
 }: PublicCollectionPageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
-  const view = query.view === "list" ? "list" : "grid"
+  const view: CollectionViewOption =
+    query.view === "list" || query.view === "tree" ? query.view : "grid"
 
   const collection = await getPublicCollectionByShareSlug(slug)
   if (!collection) notFound()
@@ -363,17 +391,8 @@ export default async function page({
       </Suspense>
 
       <div className="flex items-start gap-4 sm:items-center">
-        <div className="flex size-15 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <HugeiconsIcon
-            icon={Folder01Icon}
-            size={28}
-            color="currentColor"
-            strokeWidth={2}
-          />
-        </div>
-
         <div className="min-w-0 flex-1 space-y-2">
-          <Heading>{collection.name}</Heading>
+          <Heading as="h1">{collection.name}</Heading>
           <p className="text-sm text-muted-foreground">
             Updated {formatRelativeTime(new Date(collection.updatedAt))}
           </p>

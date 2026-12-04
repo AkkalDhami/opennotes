@@ -86,6 +86,7 @@ function NoteResultsActions({ view }: { view: NoteView }) {
       <NoteSort />
       <CollectionViewSwitcher
         value={view}
+        views={["grid", "list"]}
         label="Note layout"
         className="shrink-0"
       />
