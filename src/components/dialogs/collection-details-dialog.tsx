@@ -51,6 +51,7 @@ import { APP_NAME } from "@/constants/app.constants"
 import { formatCompactNumber } from "@/utils/format"
 import { formatRelativeTime } from "@/utils/format-date"
 import { cn } from "@/lib/utils"
+import { getSubjectName } from "@/utils/get-edu-name"
 
 /** One step of the in-dialog drill-down history. */
 type Crumb = { id: string; name: string }
@@ -66,12 +67,10 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex items-center gap-3">
-      <h3 className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-        {label}
-      </h3>
+      <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
       <span aria-hidden className="h-px flex-1 bg-border" />
       {count !== undefined && (
-        <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+        <span className="text-sm font-medium text-muted-foreground tabular-nums">
           {count}
         </span>
       )}
@@ -97,7 +96,7 @@ function StatGrid({ overview }: { overview: CollectionOverview }) {
             <dd className="text-xl leading-none font-semibold tabular-nums">
               {formatCompactNumber(cell.value)}
             </dd>
-            <dt className="mt-1.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            <dt className="mt-1.5 text-xs font-medium text-muted-foreground">
               {cell.label}
             </dt>
           </div>
@@ -181,7 +180,7 @@ function NoteRow({
   isRemoving: boolean
 }) {
   const meta = [
-    note.subject,
+    getSubjectName(note.subject),
     note.pageCount ? `${note.pageCount} pages` : null,
     `${formatCompactNumber(note.viewCount)} views`,
   ]
@@ -221,6 +220,8 @@ function NoteRow({
     note.status === "PUBLISHED" ? (
       <Link
         href={`/notes/${note.slug}` as Route}
+        target="_blank"
+        rel="noopener noreferrer"
         className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {body}
@@ -249,7 +250,7 @@ function NoteRow({
         onClick={onRemove}
         aria-label={`Remove ${note.title} from collection`}
         title="Remove from collection"
-        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="hidden shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
         {isRemoving ? (
           <Spinner />
@@ -474,9 +475,7 @@ export function CollectionDetailsDialog() {
         <div className="max-h-[62vh] scroll-fade-y scrollbar-none overflow-y-auto">
           {error ? (
             <div className="px-6 py-10 text-center">
-              <DialogTitle className="text-base">
-                Collection unavailable
-              </DialogTitle>
+              <DialogTitle>Collection unavailable</DialogTitle>
               <DialogDescription className="mt-1">{error}</DialogDescription>
             </div>
           ) : !overview || !collection ? (
@@ -502,7 +501,7 @@ export function CollectionDetailsDialog() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <DialogTitle className="text-xl tracking-tight">
+                      <DialogTitle className="text-xl">
                         {collection.name}
                       </DialogTitle>
                       <Badge
@@ -526,7 +525,7 @@ export function CollectionDetailsDialog() {
                       </Badge>
                     </div>
 
-                    <DialogDescription className="mt-1">
+                    <DialogDescription className="mt-0">
                       {collection.description ||
                         `Updated ${formatRelativeTime(new Date(collection.updatedAt))}.`}
                     </DialogDescription>
@@ -631,9 +630,9 @@ export function CollectionDetailsDialog() {
             "sm:flex-row sm:items-center sm:justify-between"
           )}
         >
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={!collection}
               onClick={() =>
@@ -656,7 +655,7 @@ export function CollectionDetailsDialog() {
             </Button>
 
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={!collection}
               onClick={() =>
@@ -685,8 +684,8 @@ export function CollectionDetailsDialog() {
                 actually has one and the link resolves for other people. */}
             {canShareLink && isPublic && (
               <Button
-                variant="ghost"
-                size="icon-sm"
+                variant="outline"
+                size="sm"
                 aria-label={`Share ${collection?.name ?? "collection"} via your device`}
                 title="Share via device"
                 disabled={!shareUrl || isLoading}
@@ -698,11 +697,12 @@ export function CollectionDetailsDialog() {
                   color="currentColor"
                   strokeWidth={2}
                 />
+                Share
               </Button>
             )}
 
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               disabled={!collection}
               onClick={() =>

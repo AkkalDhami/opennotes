@@ -272,6 +272,7 @@ export function AddNoteToCollectionsDialog() {
                       type="button"
                       size="sm"
                       variant="outline"
+                      className={"hidden"}
                       onClick={() => setIsCreating(true)}
                     >
                       <HugeiconsIcon

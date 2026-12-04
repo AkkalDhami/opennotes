@@ -76,7 +76,7 @@ export function CreateCollectionDialog() {
       slug: "",
       description: collection?.description ?? "",
       parentId: fixedParentId ?? null,
-      visibility: "PRIVATE",
+      visibility: "PUBLIC",
     },
   })
 
