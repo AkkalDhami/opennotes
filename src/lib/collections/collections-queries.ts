@@ -162,7 +162,10 @@ export async function getSavedCollections(f: SavedCollectionFilters) {
 
   const [items, [{ total }]] = await Promise.all([
     db
-      .select(cardColumns)
+      .select({
+        ...cardColumns,
+        parentId: collections.parentId,
+      })
       .from(collectionSaves)
       .innerJoin(collections, eq(collections.id, collectionSaves.collectionId))
       .innerJoin(users, eq(users.id, collections.ownerId))
