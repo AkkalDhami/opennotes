@@ -6,7 +6,7 @@ import { CollectionGridSkeleton } from "@/components/user/collections/collection
 import { CollectionsStats } from "@/components/user/collections/collection-stats"
 import { CollectionTree } from "@/components/user/collections/collection-tree"
 import { CollectionTreeSkeleton } from "@/components/user/collections/collection-tree-skeleton"
-import { CollectionView } from "@/components/user/collections/collection-view-switcher"
+import { CollectionViewOption } from "@/components/user/collections/collection-view-switcher"
 import { CollectionsToolbar } from "@/components/user/collections/collections-toolbar"
 import { CreateCollectionButton } from "@/components/user/collections/create-collection-button"
 
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 type SearchParams = {
   q?: string
   sort?: string
-  view?: CollectionView
+  view?: CollectionViewOption
 }
 
 export default async function page(props: PageProps<"/profile/collections">) {
@@ -88,7 +88,7 @@ export default async function page(props: PageProps<"/profile/collections">) {
       </div>
 
       <div className="mt-6">
-        {view === "list" ? (
+        {view === "list" || view === "tree" ? (
           <Suspense fallback={<CollectionTreeSkeleton />}>
             <CollectionTreeSection
               ownerId={user.id}

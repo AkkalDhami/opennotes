@@ -31,6 +31,7 @@ import {
 import { formatCompactNumber } from "@/utils/format"
 import { formatRelativeTime } from "@/utils/format-date"
 import { cn } from "@/lib/utils"
+import { Heading } from "@/components/ui/heading"
 
 export const metadata: Metadata = {
   title: "My Collections",
@@ -162,9 +163,7 @@ export default async function page(
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate font-heading text-2xl font-medium tracking-tight sm:text-3xl">
-                {collection.name}
-              </h1>
+              <Heading>{collection.name}</Heading>
               <Badge
                 variant={"outline"}
                 className={cn(
