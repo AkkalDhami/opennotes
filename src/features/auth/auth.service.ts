@@ -1,6 +1,6 @@
 import { db } from "@/db"
 import { accounts, users } from "@/db"
-import { eq, and } from "drizzle-orm"
+import { eq, and, sql } from "drizzle-orm"
 import { extractUsername } from "@/utils/extract-username"
 import redis from "@/configs/redis"
 import { generateHashedToken, generateUUID } from "@/helpers/token.helper"
@@ -19,7 +19,9 @@ import {
 } from "@/lib/custom-rate-limiter"
 import { headers } from "next/headers"
 import { describeIpForDisplay } from "@/utils/mask-ip"
+import { getApproximateIpLocation } from "@/utils/get-approximate-ip-location"
 import { parseUserAgent } from "@/utils/parse-user-agent"
+import { getOAuthEmailStatus } from "./auth.utils"
 
 interface OAuthUserInfo {
   name: string
@@ -32,6 +34,35 @@ interface OAuthUserInfo {
 
 export async function getOrCreateOAuthUser(userInfo: OAuthUserInfo) {
   return await db.transaction(async (tx) => {
+    const emailStatus = getOAuthEmailStatus(
+      userInfo.email,
+      userInfo.isEmailVerified,
+      env.ADMIN_EMAIL
+    )
+    const updateEmailStatus = async (user: typeof users.$inferSelect) => {
+      const updates: {
+        emailVerified?: boolean
+        role?: "ADMIN"
+      } = {}
+
+      if (emailStatus.emailVerified && !user.emailVerified) {
+        updates.emailVerified = true
+      }
+      if (emailStatus.isAdminEmail && user.role !== "ADMIN") {
+        updates.role = "ADMIN"
+      }
+
+      if (Object.keys(updates).length === 0) return user
+
+      const [updatedUser] = await tx
+        .update(users)
+        .set(updates)
+        .where(eq(users.id, user.id))
+        .returning()
+
+      return updatedUser ?? user
+    }
+
     // 1. Check OAuth account
     const [existingAccount] = await tx
       .select({
@@ -53,25 +84,33 @@ export async function getOrCreateOAuthUser(userInfo: OAuthUserInfo) {
         .where(eq(users.id, existingAccount.userId))
         .limit(1)
 
-      return user
+      if (!user) {
+        throw new Error("OAuth account references a missing user")
+      }
+
+      return updateEmailStatus(user)
     }
 
     // 2. Check user by email
     let [user] = await tx
       .select()
       .from(users)
-      .where(eq(users.email, userInfo.email))
+      .where(sql`lower(${users.email}) = ${emailStatus.email}`)
       .limit(1)
+
+    if (user) {
+      user = await updateEmailStatus(user)
+    }
 
     // 3. Create user if doesn't exist
     if (!user) {
       ;[user] = await tx
         .insert(users)
         .values({
-          email: userInfo.email,
-          emailVerified: userInfo.isEmailVerified,
-          role: env.ADMIN_EMAIL === userInfo.email ? "ADMIN" : "USER",
-          username: extractUsername(userInfo.email),
+          email: emailStatus.email,
+          emailVerified: emailStatus.emailVerified,
+          role: emailStatus.isAdminEmail ? "ADMIN" : "USER",
+          username: extractUsername(emailStatus.email),
           name: userInfo.name,
           avatarUrl: userInfo.avatar,
         })
@@ -123,6 +162,7 @@ export async function createAuthSession({
   const headersList = await headers()
   const ip = getClientIPFromHeaders(headersList)
   const userAgent = getUserAgentFromHeaders(headersList)
+  const location = getApproximateIpLocation(headersList)
 
   const sessionData: SessionType = {
     userId,
@@ -130,6 +170,7 @@ export async function createAuthSession({
     refreshTokenHash,
     userAgent,
     ip,
+    location,
     createdAt: new Date(),
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL * 1000),
   }
@@ -257,7 +298,7 @@ function toPublicSession(
   currentSessionId: string
 ): PublicSessionType {
   const parsedUA = parseUserAgent(session.userAgent)
-  const location = describeIpForDisplay(session.ip)
+  const location = session.location ?? describeIpForDisplay(session.ip)
 
   return {
     userId: session.userId,
