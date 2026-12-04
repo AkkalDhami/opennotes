@@ -33,6 +33,22 @@ Or:
 pnpm install
 ```
 
+## Local seed data
+
+Seed development records with `npm run db:seed`. To remove only records created
+by the project seed scripts, confirm explicitly in PowerShell and run:
+
+```powershell
+$env:CLEAR_SEED_DATA_CONFIRM = "YES"
+npm run db:seed:clear
+Remove-Item Env:CLEAR_SEED_DATA_CONFIRM
+```
+
+Cleanup is transaction-based, refuses production mode and remote databases by
+default, and never truncates tables. Remote development databases also require
+`CLEAR_SEED_DATA_ALLOW_REMOTE_DEV=true` and a database name containing `dev`,
+`test`, `local`, or `preview`.
+
 ---
 
 ## License
@@ -97,7 +113,3 @@ Built a community-driven academic platform where students and educators can disc
 - Implemented nested public/private collections with ownership-based authorization, collection sharing, and QR code generation.
 - Developed contributor profiles and ranking algorithms using aggregated engagement metrics, including downloads, views, and bookmarks.
 - Implemented content moderation, reporting, role-based access control, and privacy-conscious analytics.
-
-Malware/file scanning: Protect users from malicious files
-Background PDF processing: Avoid long-running upload requests
-Full-text PDF search: Search inside documents
