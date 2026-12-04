@@ -163,7 +163,7 @@ interface SignatureProps {
 export function Signature({
   text = "Signature",
   color = "#000",
-  fontSize = 14,
+  fontSize = 12,
   duration = 1.5,
   delay = 0,
   className,
