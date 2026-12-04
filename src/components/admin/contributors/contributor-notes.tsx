@@ -7,13 +7,13 @@ export function ContributorNotes({
   page,
   totalPages,
   username,
-  from,
+  isOwner = false,
 }: {
   notes: PublicNote[]
   page: number
   totalPages: number
   username: string
-  from?: "contributor"
+  isOwner?: boolean
 }) {
   if (notes.length === 0) {
     return (
@@ -27,7 +27,7 @@ export function ContributorNotes({
     <div className="flex flex-col gap-8">
       <div className="columns-1 gap-3 sm:columns-2 lg:columns-2">
         {notes.map((note) => (
-          <NoteCard key={note.id} note={note} from={from} />
+          <NoteCard key={note.id} note={note} isOwner={isOwner} />
         ))}
       </div>
 
