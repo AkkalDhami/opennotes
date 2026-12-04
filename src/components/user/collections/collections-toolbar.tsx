@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select"
 import { Route } from "next"
 import {
-  CollectionView,
+  CollectionViewOption,
   CollectionViewSwitcher,
 } from "./collection-view-switcher"
 
@@ -40,7 +40,7 @@ export function CollectionsToolbar({
 }: {
   defaultQuery?: string
   defaultSort?: string
-  defaultView?: CollectionView
+  defaultView?: CollectionViewOption
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -91,7 +91,7 @@ export function CollectionsToolbar({
       </div>
 
       <div className="flex items-center gap-3">
-        <CollectionViewSwitcher value={defaultView || "grid"} />
+        <CollectionViewSwitcher value={defaultView || "tree"} />
         <Select
           defaultValue={defaultSort || "position"}
           onValueChange={(value) => pushParams({ sort: value || undefined })}

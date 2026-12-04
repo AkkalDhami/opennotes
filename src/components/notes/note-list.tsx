@@ -25,20 +25,11 @@ import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 interface NoteListItemProps {
   note: PublicNote
   /** Same meaning as on NoteCard: hides the contributor block on a contributor's own page. */
-  from?: "contributor"
+  isOwner?: boolean
   index?: number
   reveal?: boolean
 }
 
-/**
- * Wrap rows in this so the list gets its top rule and the right semantics.
- *
- *   <NoteList>
- *     {notes.map((note) => (
- *       <NoteListItem key={note.id} note={note} from="contributor" />
- *     ))}
- *   </NoteList>
- */
 export function NoteList({
   children,
   className,
@@ -69,7 +60,7 @@ const plural = (count: number, one: string, many: string) =>
 
 export function NoteListItem({
   note,
-  from,
+  isOwner = false,
   index = 0,
   reveal = false,
 }: NoteListItemProps) {
@@ -113,7 +104,7 @@ export function NoteListItem({
             {formatNoteMeta([educationLevel, course, grade, subject])}
           </p>
 
-          {from !== "contributor" && (
+          {!isOwner && (
             <div className="mt-2 flex items-center gap-2">
               <VerifiedUserAvatar
                 displayName={note.contributor.name}

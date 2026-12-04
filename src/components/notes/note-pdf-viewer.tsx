@@ -37,13 +37,14 @@ export function NotePdfViewer({ note, fileUrl }: NotePdfViewerProps) {
         />
       </div>
 
-      <div className="flex flex-col items-center gap-3 rounded-lg border p-6 text-center md:hidden">
+      <div className="flex min-h-100 flex-col items-center justify-center gap-3 rounded-lg border p-6 text-center md:hidden">
         <p className="text-sm text-muted-foreground">
           Open this document in your browser&apos;s PDF viewer for a better
           reading experience.
         </p>
 
         <Button
+          nativeButton={false}
           render={<a href={fileUrl} target="_blank" rel="noreferrer" />}
           className="w-full gap-2"
         >
@@ -59,6 +60,7 @@ export function NotePdfViewer({ note, fileUrl }: NotePdfViewerProps) {
 
         <Button
           variant="outline"
+          nativeButton={false}
           render={<a href={`/api/notes/${note.id}/download`} />}
           className="w-full gap-2"
         >

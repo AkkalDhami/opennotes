@@ -883,7 +883,7 @@ export function SearchBoxProvider({
 
             <CommandGroup heading="Appearance">
               <ThemeToggle variant="command" />
-              <DarkModeVariantSelector className="my-1" />
+              <DarkModeVariantSelector className="my-2 px-2" />
               <ThemeSelector variant="compact" className="my-1" />
               <CommandItem
                 value="appearance:toggle-dark-variant"
