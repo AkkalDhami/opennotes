@@ -17,6 +17,7 @@
     "db:push": "npx drizzle-kit push",
     "db:search": "npx tsx scripts/setup-search.ts",
     "db:seed": "tsx --env-file=.env src/db/seed.ts",
+    "db:seed:clear": "tsx --env-file=.env scripts/clear-seed-data.ts",
     "db:seed:user-collections": "tsx --env-file=.env scripts/seed-user-collections.ts",
     "prepare": "husky",
     "generate:themes": "tsx scripts/generate-theme-css.ts",
