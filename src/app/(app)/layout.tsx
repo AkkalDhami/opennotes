@@ -12,7 +12,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<NavbarSkeleton />}>
           <Navbar />
         </Suspense>
-        <main className="relative max-w-svw overflow-x-hidden">{children} </main>
+        <main className="relative max-w-svw overflow-x-clip">{children} </main>
         <Footer />
 
         <BackToTop />

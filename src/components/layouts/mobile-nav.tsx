@@ -132,18 +132,16 @@ export function MobileNav({
                           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                           isActive
                             ? "bg-primary/10 text-primary"
-                            : "text-foreground hover:bg-muted"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
                       >
                         {Icon && (
-                          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                            <HugeiconsIcon
-                              icon={Icon}
-                              size={17}
-                              color="currentColor"
-                              strokeWidth={2}
-                            />
-                          </span>
+                          <HugeiconsIcon
+                            icon={Icon}
+                            size={17}
+                            color="currentColor"
+                            strokeWidth={2}
+                          />
                         )}
                         <span className="font-medium">{title}</span>
                       </Link>

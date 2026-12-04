@@ -288,7 +288,7 @@ export default async function ContributorDetailPage({
               page={page}
               totalPages={totalPages}
               username={contributor.username}
-              from="contributor"
+              isOwner={false}
             />
           </section>
         </div>

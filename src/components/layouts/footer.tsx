@@ -40,7 +40,9 @@ export function Footer({
 }) {
   if (minimal) {
     return (
-      <footer className={cn("mt-6 border-t text-muted-foreground", className)}>
+      <footer
+        className={cn("mt-6 mb-12 border-t text-muted-foreground", className)}
+      >
         <div className="flex flex-col items-center justify-between gap-3 pt-6 pb-6 sm:flex-row">
           <Logo className="text-foreground" />
           <p>
