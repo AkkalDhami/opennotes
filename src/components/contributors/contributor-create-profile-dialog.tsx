@@ -7,6 +7,7 @@ import { Edit02Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -59,6 +60,15 @@ export function ContributorCreateProfileDialog({
             socialLinks: contributor.socialLinks,
           }}
           onSuccess={() => setOpen(false)}
+          cancelAction={
+            <DialogClose
+              render={
+                <Button type="button" variant="outline">
+                  Cancel
+                </Button>
+              }
+            />
+          }
         />
       </DialogContent>
     </Dialog>

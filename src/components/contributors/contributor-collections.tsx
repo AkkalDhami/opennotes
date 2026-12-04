@@ -52,6 +52,7 @@ export function ContributorCollections({
         {items.length > 0 && (
           <CollectionViewSwitcher
             value={view}
+            views={["grid", "list"]}
             label="Collections layout"
             className="shrink-0"
           />

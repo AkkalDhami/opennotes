@@ -80,56 +80,40 @@ export function ActivityHeatmap({ notes }: ActivityHeatmapProps) {
         </div>
       </div>
 
-      <EChartsHeatmapChart
-        data={heatmapData}
-        config={config}
-        className="h-75 w-full"
-        weekStart="monday"
-        scale="quantile"
+      <div
+        role="region"
+        aria-label="Scrollable contribution calendar"
+        tabIndex={0}
+        className="w-full min-w-0 overflow-x-auto overscroll-x-contain"
       >
-        <EChartsHeatmapChart.Cell
-          dataKey="contributions"
-          radius={2}
-          gap={3}
-          isClickable
-        />
-        <EChartsHeatmapChart.MonthLabel />
-        <EChartsHeatmapChart.DayLabel />
-        <EChartsHeatmapChart.Tooltip
-          dateFormatter={(date) =>
-            new Date(date).toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })
-          }
-          valueFormatter={(value) => `${value} note${value !== 1 ? "s" : ""}`}
-        />
-        <EChartsHeatmapChart.Legend lessLabel="Less" moreLabel="More" />
-      </EChartsHeatmapChart>
-
-      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-xs bg-foreground/10" />
-          <span>No activity</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-xs bg-primary/20" />
-          <span>Low</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-xs bg-primary/50" />
-          <span>Medium</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-xs bg-primary/80" />
-          <span>High</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-xs bg-primary" />
-          <span>Very High</span>
-        </div>
+        <EChartsHeatmapChart
+          data={heatmapData}
+          config={config}
+          className="h-65 w-full min-w-208"
+          weekStart="monday"
+          scale="quantile"
+        >
+          <EChartsHeatmapChart.Cell
+            dataKey="contributions"
+            radius={2}
+            gap={3}
+            isClickable
+          />
+          <EChartsHeatmapChart.MonthLabel />
+          <EChartsHeatmapChart.DayLabel />
+          <EChartsHeatmapChart.Tooltip
+            dateFormatter={(date) =>
+              new Date(date).toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })
+            }
+            valueFormatter={(value) => `${value} note${value !== 1 ? "s" : ""}`}
+          />
+          <EChartsHeatmapChart.Legend lessLabel="Less" moreLabel="More" />
+        </EChartsHeatmapChart>
       </div>
     </section>
   )
