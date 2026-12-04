@@ -9,17 +9,22 @@ import {
   CalendarIcon,
   File01Icon,
   ArrowUpRight01Icon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Calendar04Icon,
   Cancel01Icon,
 } from "@hugeicons/core-free-icons"
 
 import { StatusBadge } from "@/components/profile/status-badge"
 import { DateFilterSelect } from "@/components/profile/date-filter-select"
-import { slugToTitle } from "@/utils/slug"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
 import type {
   // UserActivityNote,
   ActivityGroup,
@@ -35,9 +40,12 @@ import {
   TimelineIndicator,
   TimelineItem,
   TimelineSeparator,
+  TimelineTitle,
 } from "@/components/reui/timeline"
 import type { SelectRootChangeEventDetails } from "@base-ui/react/select"
 import { Route } from "next"
+import { getSubjectName } from "@/utils/get-edu-name"
+import { formatExactNumber } from "@/utils/format"
 
 interface PaginationInfo {
   page: number
@@ -52,17 +60,6 @@ interface ActivityTimelineProps {
   pagination: PaginationInfo
   filters: UserActivityFilters
 }
-
-export const DATE_FILTER_OPTIONS: {
-  value: ActivityDateFilter
-  label: string
-  icon: typeof Calendar04Icon
-}[] = [
-  { value: "all", label: "All time", icon: Calendar04Icon },
-  { value: "year", label: "This year", icon: Calendar04Icon },
-  { value: "month", label: "This month", icon: Calendar04Icon },
-  { value: "day", label: "Today", icon: Calendar04Icon },
-]
 
 function formatRelativeTime(date: Date): string {
   const now = new Date()
@@ -151,16 +148,23 @@ export function ActivityTimeline({
     }
   }
 
-  const handlePageChange = (newPage: number) => {
+  const hrefForPage = (targetPage: number) => {
     const params = new URLSearchParams(searchParams.toString())
-    if (newPage > 1) {
-      params.set("page", String(newPage))
+    if (targetPage > 1) {
+      params.set("page", String(targetPage))
     } else {
       params.delete("page")
     }
+
     const query = params.toString()
+    return query ? `${pathname}?${query}` : pathname
+  }
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage < 1 || newPage > totalPages) return
+
     startTransition(() => {
-      router.push(`${pathname}?${query}` as Route)
+      router.push(hrefForPage(newPage) as Route)
     })
   }
 
@@ -173,7 +177,7 @@ export function ActivityTimeline({
     })
   }
 
-  if (groups.length === 0 && totalCount === 0) {
+  if (groups.length === 0) {
     return (
       <section className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -190,47 +194,60 @@ export function ActivityTimeline({
             />
           </div>
         </div>
-        <div className="rounded-2xl border bg-muted/30 p-12 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+        <div className="rounded-xl border border-dashed bg-muted/20 px-6 py-10 text-center sm:px-10">
+          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
             <HugeiconsIcon
               icon={File01Icon}
-              size={32}
+              size={24}
               color="currentColor"
               strokeWidth={1.5}
-              className="text-muted-foreground/50"
+              className="text-muted-foreground"
             />
           </div>
-          <h3 className="text-lg font-medium text-foreground">
-            No activity yet
+          <h3 className="text-base font-semibold text-foreground">
+            {hasActiveFilters
+              ? "No notes match these filters"
+              : "No activity yet"}
           </h3>
-          <p className="mx-auto mt-1 max-w-xs text-muted-foreground">
-            Your notes will appear here once you create them.
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            {hasActiveFilters
+              ? "Try changing the date or clearing the active filters."
+              : "Your contributions will appear here once you share your first note."}
           </p>
-          <Link
-            href="/profile/contribute"
-            className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-          >
-            Share your first note
-            <HugeiconsIcon
-              icon={ArrowUpRight01Icon}
-              size={14}
-              color="currentColor"
-              strokeWidth={2}
-              className="size-4"
-            />
-          </Link>
+          {hasActiveFilters ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-5"
+              onClick={clearFilters}
+            >
+              Clear filters
+            </Button>
+          ) : (
+            <Link
+              href="/profile/contribute"
+              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
+              Share your first note
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                size={14}
+                color="currentColor"
+                strokeWidth={2}
+                className="size-4"
+              />
+            </Link>
+          )}
         </div>
       </section>
     )
   }
 
-  // Flatten all notes with their group index for step calculation
-  const flattenedNotes = groups.flatMap((group, groupIndex) =>
+  // Flatten the date groups for one ReUI timeline item per note.
+  const flattenedNotes = groups.flatMap((group) =>
     group.notes.map((note, noteIndex) => ({
       note,
-      groupLabel: group.label,
-      groupDate: group.date,
-      step: groupIndex * 100 + noteIndex + 1,
+      group,
       isFirstInGroup: noteIndex === 0,
     }))
   )
@@ -277,201 +294,194 @@ export function ActivityTimeline({
       </div>
 
       {/* Timeline */}
-      <Timeline defaultValue={0} orientation="vertical">
-        <TimelineContent className="space-y-6">
-          {flattenedNotes.map(
-            ({ note, groupLabel, groupDate, step, isFirstInGroup }) => (
-              <TimelineItem key={note.id} step={step} className="relative">
-                <TimelineSeparator />
-
-                {isFirstInGroup && (
-                  <TimelineHeader className="mb-2">
-                    <TimelineDate
-                      dateTime={groupDate.toISOString().split("T")[0]}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1 text-sm font-medium text-foreground"
-                    >
-                      <HugeiconsIcon
-                        icon={CalendarIcon}
-                        size={11}
-                        color="currentColor"
-                        strokeWidth={2}
-                        className="text-muted-foreground"
-                      />
-                      {groupLabel}
-                    </TimelineDate>
-                    <p className="mt-1 ml-5 text-xs text-muted-foreground">
-                      {groups.find(
-                        (g) => g.date.toISOString() === groupDate.toISOString()
-                      )?.notes.length ?? 0}{" "}
-                      note
-                      {groups.find(
-                        (g) => g.date.toISOString() === groupDate.toISOString()
-                      )?.notes.length !== 1
-                        ? "s"
-                        : ""}
-                    </p>
-                  </TimelineHeader>
-                )}
-
-                <TimelineIndicator className="border-primary/20 bg-background group-data-completed/timeline-item:border-primary" />
-
-                <div className="group-data-[orientation=vertical]/timeline:ms-8 group-data-[orientation=vertical]/timeline:mt-1">
-                  <article className="rounded-xl border bg-card p-4 transition-all duration-200 hover:border-primary/20 hover:shadow-sm">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={
-                            note.status === "PUBLISHED"
-                              ? `/notes/${note.slug}`
-                              : `/profile/contributions/${note.id}`
-                          }
-                          target={
-                            note.status === "PUBLISHED" ? "_blank" : undefined
-                          }
-                          className="line-clamp-1 block font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
-                        >
-                          {note.title}
-                        </Link>
-
-                        <div className="mt-2.5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1.5">
-                            <HugeiconsIcon
-                              icon={File01Icon}
-                              size={11}
-                              color="currentColor"
-                              strokeWidth={2}
-                              className="size-3 text-muted-foreground/70"
-                            />
-                            {slugToTitle(note.subject)}
-                          </span>
-                          <StatusBadge status={note.status} />
-                          <span className="flex items-center gap-1.5">
-                            <HugeiconsIcon
-                              icon={EyeIcon}
-                              size={11}
-                              color="currentColor"
-                              strokeWidth={2}
-                              className="size-3 text-muted-foreground/70"
-                            />
-                            {note.viewCount.toLocaleString()}
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <HugeiconsIcon
-                              icon={Download01Icon}
-                              size={11}
-                              color="currentColor"
-                              strokeWidth={2}
-                              className="size-3 text-muted-foreground/70"
-                            />
-                            {note.downloadCount.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 flex-col items-end gap-2 sm:w-auto">
-                        <time
-                          className="text-xs font-medium whitespace-nowrap text-muted-foreground"
-                          dateTime={note.createdAt.toISOString()}
-                        >
-                          {formatRelativeTime(note.createdAt)}
-                        </time>
-                        <Link
-                          href={
-                            note.status === "PUBLISHED"
-                              ? `/notes/${note.slug}`
-                              : `/profile/contributions/${note.id}`
-                          }
-                          target={
-                            note.status === "PUBLISHED" ? "_blank" : undefined
-                          }
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary/80"
-                        >
-                          View
-                          <HugeiconsIcon
-                            icon={ArrowUpRight01Icon}
-                            size={12}
-                            color="currentColor"
-                            strokeWidth={2.5}
-                            className="size-3.5"
-                          />
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
+      <Timeline defaultValue={0} orientation="vertical" className="min-w-0">
+        {flattenedNotes.map(({ note, group, isFirstInGroup }, index) => (
+          <TimelineItem
+            key={note.id}
+            step={index + 1}
+            className="min-w-0 pb-5 last:pb-0"
+          >
+            <TimelineSeparator />
+            <TimelineIndicator />
+            {isFirstInGroup && (
+              <TimelineHeader className="mb-3">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <TimelineDate
+                    dateTime={group.date.toISOString().split("T")[0]}
+                    className="mb-0 inline-flex h-auto items-center gap-1.5 text-sm text-muted-foreground max-sm:h-auto"
+                  >
+                    <HugeiconsIcon
+                      icon={CalendarIcon}
+                      size={16}
+                      color="currentColor"
+                      strokeWidth={2}
+                      className="size-4"
+                    />
+                    {group.label}
+                  </TimelineDate>
                 </div>
-              </TimelineItem>
-            )
-          )}
-        </TimelineContent>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {group.notes.length} note
+                  {group.notes.length !== 1 ? "s" : ""}
+                </p>
+              </TimelineHeader>
+            )}
+
+            <TimelineContent className="text-foreground">
+              <article className="min-w-0">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <TimelineTitle className="line-clamp-2 leading-5">
+                      <Link
+                        href={
+                          note.status === "PUBLISHED"
+                            ? `/notes/${note.slug}`
+                            : `/profile/contributions/${note.id}`
+                        }
+                        target={
+                          note.status === "PUBLISHED" ? "_blank" : undefined
+                        }
+                        rel={
+                          note.status === "PUBLISHED"
+                            ? "noopener noreferrer"
+                            : undefined
+                        }
+                        className="underline-offset-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        {note.title}
+                      </Link>
+                    </TimelineTitle>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-sm">
+                      <span className="inline-flex items-center gap-1.5">
+                        <HugeiconsIcon
+                          icon={File01Icon}
+                          size={14}
+                          color="currentColor"
+                          strokeWidth={2}
+                          className="size-3.5"
+                        />
+                        {getSubjectName(note.subject)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <HugeiconsIcon
+                          icon={EyeIcon}
+                          size={14}
+                          color="currentColor"
+                          strokeWidth={2}
+                          className="size-3.5"
+                        />
+                        {formatExactNumber(note.viewCount)} views
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <HugeiconsIcon
+                          icon={Download01Icon}
+                          size={14}
+                          color="currentColor"
+                          strokeWidth={2}
+                          className="size-3.5"
+                        />
+                        {formatExactNumber(note.downloadCount)} downloads
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
+                    <StatusBadge status={note.status} />
+                    <time
+                      className="text-xs whitespace-nowrap text-muted-foreground"
+                      dateTime={note.createdAt.toISOString()}
+                    >
+                      {formatRelativeTime(note.createdAt)}
+                    </time>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Link
+                    href={
+                      note.status === "PUBLISHED"
+                        ? `/notes/${note.slug}`
+                        : `/profile/contributions/${note.id}`
+                    }
+                    target={note.status === "PUBLISHED" ? "_blank" : undefined}
+                    rel={
+                      note.status === "PUBLISHED"
+                        ? "noopener noreferrer"
+                        : undefined
+                    }
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-1 text-sm font-medium text-muted-foreground underline-offset-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    View note
+                    <HugeiconsIcon
+                      icon={ArrowUpRight01Icon}
+                      size={14}
+                      color="currentColor"
+                      strokeWidth={2}
+                      className="size-4"
+                    />
+                  </Link>
+                </div>
+              </article>
+            </TimelineContent>
+          </TimelineItem>
+        ))}
       </Timeline>
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <nav
-          className="flex items-center justify-center gap-2"
-          aria-label="Pagination"
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 1}
-            onClick={() => handlePageChange(page - 1)}
-            aria-label="Previous page"
-          >
-            <HugeiconsIcon
-              icon={ArrowLeft01Icon}
-              size={16}
-              color="currentColor"
-              strokeWidth={2}
-              className="size-4"
-            />
-          </Button>
+        <Pagination>
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href={hrefForPage(Math.max(1, page - 1))}
+                onClick={(event) => {
+                  event.preventDefault()
+                  handlePageChange(page - 1)
+                }}
+                aria-disabled={page <= 1}
+                tabIndex={page <= 1 ? -1 : undefined}
+                className={page <= 1 ? "pointer-events-none opacity-50" : ""}
+              />
+            </PaginationItem>
 
-          <div className="flex items-center gap-1">
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let pageNum: number
-              if (totalPages <= 5) {
-                pageNum = i + 1
-              } else if (page <= 3) {
-                pageNum = i + 1
-              } else if (page >= totalPages - 2) {
-                pageNum = totalPages - 4 + i
-              } else {
-                pageNum = page - 2 + i
-              }
-
-              return (
-                <Button
-                  key={pageNum}
-                  variant={page === pageNum ? "default" : "outline"}
-                  size="sm"
-                  className="h-8 min-w-9"
-                  onClick={() => handlePageChange(pageNum)}
-                  aria-label={`Page ${pageNum}`}
-                  aria-current={page === pageNum ? "page" : undefined}
-                >
-                  {pageNum}
-                </Button>
+            {getPageWindow(page, totalPages).map((entry, index) =>
+              entry === "ellipsis" ? (
+                <PaginationItem key={`ellipsis-${index}`}>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              ) : (
+                <PaginationItem key={entry}>
+                  <PaginationLink
+                    href={hrefForPage(entry)}
+                    isActive={entry === page}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      handlePageChange(entry)
+                    }}
+                  >
+                    {entry}
+                  </PaginationLink>
+                </PaginationItem>
               )
-            })}
-          </div>
+            )}
 
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === totalPages}
-            onClick={() => handlePageChange(page + 1)}
-            aria-label="Next page"
-          >
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={16}
-              color="currentColor"
-              strokeWidth={2}
-              className="size-4"
-            />
-          </Button>
-        </nav>
+            <PaginationItem>
+              <PaginationNext
+                href={hrefForPage(Math.min(totalPages, page + 1))}
+                onClick={(event) => {
+                  event.preventDefault()
+                  handlePageChange(page + 1)
+                }}
+                aria-disabled={page >= totalPages}
+                tabIndex={page >= totalPages ? -1 : undefined}
+                className={
+                  page >= totalPages ? "pointer-events-none opacity-50" : ""
+                }
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
       )}
 
       {/* Results info */}
@@ -496,4 +506,27 @@ function getDefaultDateValue(dateFilter: ActivityDateFilter): string {
     default:
       return ""
   }
+}
+
+function getPageWindow(
+  current: number,
+  total: number
+): (number | "ellipsis")[] {
+  const pages = new Set<number>([1, total])
+  for (let pageNumber = current - 1; pageNumber <= current + 1; pageNumber++) {
+    if (pageNumber >= 1 && pageNumber <= total) pages.add(pageNumber)
+  }
+
+  const sortedPages = Array.from(pages).sort((a, b) => a - b)
+  const window: (number | "ellipsis")[] = []
+
+  for (let index = 0; index < sortedPages.length; index++) {
+    const pageNumber = sortedPages[index]
+    if (index > 0 && pageNumber - sortedPages[index - 1] > 1) {
+      window.push("ellipsis")
+    }
+    window.push(pageNumber)
+  }
+
+  return window
 }

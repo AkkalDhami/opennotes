@@ -41,7 +41,10 @@ export function ContributorNotes({
           <SubHeading as="h3" id="contributor-notes-heading">
             Notes
           </SubHeading>
-          <SubHeading>Latest notes shared by @{username}.</SubHeading>
+          <SubHeading>
+            Latest notes shared by{" "}
+            <span className="font-medium text-foreground">@{username}.</span>
+          </SubHeading>
         </div>
         {notes.length > 0 && (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -51,6 +54,7 @@ export function ContributorNotes({
             />
             <CollectionViewSwitcher
               value={view}
+              views={["grid", "list"]}
               label="Notes layout"
               className="shrink-0"
             />
@@ -81,7 +85,7 @@ export function ContributorNotes({
                 <NoteListItem
                   key={note.id}
                   note={note}
-                  from="contributor"
+                  isOwner={isOwner}
                   index={index}
                   reveal
                 />

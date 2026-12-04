@@ -205,7 +205,7 @@ export function ContributorQrDialog({
           <Button
             variant="outline"
             className={cn(
-              "w-full gap-2",
+              "hidden w-full gap-2 sm:inline-flex",
               isCopied && "text-green-500 hover:text-green-500"
             )}
             disabled={!shareUrl}

@@ -56,7 +56,7 @@ export function ContributorSocialLinks({
     return (
       <section
         aria-labelledby="contributor-social-links-heading"
-        className="flex items-center justify-between gap-3"
+        className="flex flex-wrap items-center justify-between gap-3"
       >
         <Heading>
           <span className="text-muted-foreground">Connect With</span>{" "}
