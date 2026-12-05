@@ -323,7 +323,11 @@ export function ContributionForm({
       formData.append("sourceUrl", values.sourceUrl ?? "")
       formData.append("academicYear", values.academicYear ?? "")
       if (!isEditing) {
-        const fileId = await uploadPdfDirectly(values.file, setUploadProgress)
+        const fileId = await uploadPdfDirectly(
+          values.file,
+          values.title,
+          setUploadProgress
+        )
         formData.append("fileId", fileId)
       }
       formData.append("tags", values.tags ?? "")
@@ -1120,11 +1124,14 @@ function submitWithProgress(
 
 async function uploadPdfDirectly(
   file: File,
+  title: string,
   onProgress: (percent: number) => void
 ): Promise<string> {
   const authResponse = await fetch("/api/notes/upload-auth", {
     method: "POST",
     cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title }),
   })
   const authPayload = (await authResponse.json().catch(() => null)) as
     (Partial<ImageKitUploadAuth> & { message?: string }) | null

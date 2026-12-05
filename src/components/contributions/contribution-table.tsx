@@ -25,6 +25,11 @@ import { useRouter } from "next/navigation"
 import toast from "react-hot-toast"
 import Link from "next/link"
 import { Route } from "next"
+import {
+  getEducationLevelName,
+  getSubjectName,
+  getCourseName,
+} from "@/utils/get-edu-name"
 
 interface ContributionTableProps {
   contributions: ContributionListItem[]
@@ -82,12 +87,12 @@ export function ContributionTable({ contributions }: ContributionTableProps) {
                 </div>
               </TableCell>
               <TableCell className="text-sm text-foreground/80">
-                {slugToTitle(contribution.subject)}
+                {getSubjectName(contribution.subject)}
               </TableCell>
               <TableCell className="text-sm text-foreground/80">
-                {slugToTitle(contribution.educationLevel)}
+                {getEducationLevelName(contribution.educationLevel)}
                 {contribution.course
-                  ? ` · ${slugToTitle(contribution.course)}`
+                  ? ` · ${getCourseName(contribution.course)}`
                   : ""}
               </TableCell>
               <TableCell>

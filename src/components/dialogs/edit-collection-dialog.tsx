@@ -54,7 +54,7 @@ const EMPTY_VALUES: UpdateCollectionInput = {
   name: "",
   slug: "",
   description: "",
-  visibility: "PRIVATE",
+  visibility: "PUBLIC",
 }
 
 export function EditCollectionDialog() {
@@ -151,7 +151,7 @@ export function EditCollectionDialog() {
         }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-140">
         <form onSubmit={handleFormSubmit} id="edit-collection-form">
           <FieldGroup>
             <DialogHeader>

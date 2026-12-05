@@ -113,8 +113,8 @@ export function MoveCollectionDialog() {
         if (!openState) handleClose()
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="gap-5 sm:max-w-140">
+        <DialogHeader className="pr-8">
           <DialogTitle>Move collection</DialogTitle>
           <DialogDescription>
             Choose a new home for{" "}
