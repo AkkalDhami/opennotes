@@ -20,6 +20,7 @@ type PodiumRank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 interface ContributorCardProps {
   contributor: ContributorRanking
   admin?: boolean
+  animateEntrance?: boolean
 }
 
 const PODIUM_WASH: Record<PodiumRank, string> = {
@@ -65,6 +66,7 @@ export function TopContributorCard({
     // views,
   },
   admin = false,
+  animateEntrance = true,
 }: ContributorCardProps) {
   const podiumRank = isPodiumRank(rank) ? rank : undefined
   const isFeatured = Boolean(podiumRank)
@@ -80,16 +82,7 @@ export function TopContributorCard({
       className="group block h-full rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
     >
       <Tilt isRevese>
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 300,
-            damping: 24,
-          }}
-          className="h-full"
-        >
+        <CardEntrance animate={animateEntrance}>
           <div className="relative h-full overflow-hidden rounded-lg bg-primary/5 p-5 transition-colors group-hover:bg-primary/10">
             {podiumRank && (
               <div
@@ -192,8 +185,33 @@ export function TopContributorCard({
               </div>
             </div>
           </div>
-        </motion.div>
+        </CardEntrance>
       </Tilt>
     </Link>
+  )
+}
+
+function CardEntrance({
+  animate,
+  children,
+}: {
+  animate: boolean
+  children: React.ReactNode
+}) {
+  if (!animate) return <div className="h-full">{children}</div>
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        type: "spring",
+        stiffness: 300,
+        damping: 24,
+      }}
+      className="h-full"
+    >
+      {children}
+    </motion.div>
   )
 }

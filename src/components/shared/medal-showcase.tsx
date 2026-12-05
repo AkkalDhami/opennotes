@@ -1,10 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { motion, useReducedMotion } from "motion/react"
 
 import { Button } from "@/components/ui/button"
-import { Reveal } from "@/components/shared/reveal"
 import {
   GoldMedal,
   SilverMedal,
@@ -27,8 +25,6 @@ export function ContributorMedalShowcase({
   minimal?: boolean
   align?: "center" | "start" | "end"
 }) {
-  const shouldReduceMotion = useReducedMotion()
-
   if (minimal) {
     return (
       <section
@@ -39,7 +35,7 @@ export function ContributorMedalShowcase({
           className
         )}
       >
-        <Reveal
+        <div
           className={cn(
             "relative flex max-w-xl flex-col gap-3",
             align === "center" && "items-center"
@@ -62,7 +58,7 @@ export function ContributorMedalShowcase({
             notes, climb the leaderboard, and earn your place among our top
             contributors.
           </SubHeading>
-        </Reveal>
+        </div>
 
         <div
           className={cn(
@@ -124,7 +120,7 @@ export function ContributorMedalShowcase({
       )}
     >
       <NoiseTexture noiseOpacity={0} />
-      <Reveal
+      <div
         className={cn(
           "flex w-full max-w-xl flex-col gap-3",
           align === "center" && "items-center",
@@ -149,9 +145,9 @@ export function ContributorMedalShowcase({
           notes, climb the leaderboard, and earn your place among our top
           contributors.
         </SubHeading>
-      </Reveal>
+      </div>
 
-      <Reveal
+      <div
         className={cn(
           "flex w-full",
           align === "center" && "justify-center",
@@ -159,39 +155,32 @@ export function ContributorMedalShowcase({
           align === "end" && "justify-end"
         )}
       >
-        <motion.div
-          whileHover={
-            shouldReduceMotion
-              ? undefined
-              : { transition: { duration: 0.25, ease: "easeOut" } }
-          }
+        <Link
+          href="/contribution"
+          aria-label="Go to the contribution page and start sharing notes"
+          className={cn(
+            "group flex flex-col gap-12 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+            align === "center" && "items-center",
+            align === "start" && "items-start",
+            align === "end" && "items-end"
+          )}
         >
-          <Link
-            href="/contribution"
-            aria-label="Go to the contribution page and start sharing notes"
+          <div
             className={cn(
-              "group flex flex-col gap-12 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
-              align === "center" && "items-center",
-              align === "start" && "items-start",
-              align === "end" && "items-end"
+              "flex items-end gap-10",
+              align === "center" && "justify-center",
+              align === "start" && "justify-start",
+              align === "end" && "justify-end"
             )}
           >
-            <div
-              className={cn(
-                "flex items-end gap-10",
-                align === "center" && "justify-center",
-                align === "start" && "justify-start",
-                align === "end" && "justify-end"
-              )}
-            >
-              <SilverMedal delay={0.1} size={100} showLabel={false} />
-              <div className="mb-6">
-                <GoldMedal size={120} delay={0} showLabel={false} />
-              </div>
-              <BronzeMedal delay={0.2} size={100} showLabel={false} />
+            <SilverMedal delay={0.1} size={100} showLabel={false} />
+            <div className="mb-6">
+              <GoldMedal size={120} delay={0} showLabel={false} />
             </div>
+            <BronzeMedal delay={0.2} size={100} showLabel={false} />
+          </div>
 
-            {/* <div className="flex flex-wrap items-start justify-center gap-6">
+          {/* <div className="flex flex-wrap items-start justify-center gap-6">
           {REMAINING_RANKS.map((rank, i) => (
             <RankMedal
               key={rank}
@@ -201,9 +190,8 @@ export function ContributorMedalShowcase({
             />
           ))}
         </div> */}
-          </Link>
-        </motion.div>
-      </Reveal>
+        </Link>
+      </div>
 
       <Button
         nativeButton={false}

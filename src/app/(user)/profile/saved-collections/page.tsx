@@ -179,11 +179,10 @@ async function SavedCollectionsContent({
               : "mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           }
         >
-          {items.map((collection, index) => (
+          {items.map((collection) => (
             <CollectionCard
               key={collection.id}
               c={collection}
-              index={index}
               href={buildCollectionSharePath(collection)}
               view={view}
               action={
