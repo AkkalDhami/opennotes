@@ -133,7 +133,7 @@ export function CreateCollectionDialog() {
       slug: "",
       description: "",
       parentId: null,
-      visibility: "PRIVATE",
+      visibility: "PUBLIC",
     })
   }
 
@@ -173,7 +173,7 @@ export function CreateCollectionDialog() {
         }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-140">
         <form onSubmit={handleFormSubmit} id="create-collection-form">
           <FieldGroup>
             <DialogHeader>
