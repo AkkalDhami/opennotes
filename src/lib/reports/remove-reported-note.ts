@@ -7,6 +7,7 @@ import { z } from "zod"
 import { db, notes } from "@/db"
 import { ReportActionResult } from "./reports"
 import { requireAdmin } from "@/lib/auth/require-admin"
+import { syncContributorAchievements } from "@/lib/contributors/sync"
 
 const removeNoteSchema = z.object({
   noteId: z.uuid(),
@@ -32,7 +33,7 @@ export async function removeReportedNote(
       .update(notes)
       .set({ status: "REMOVED" })
       .where(eq(notes.id, parsed.data.noteId))
-      .returning({ id: notes.id })
+      .returning({ id: notes.id, contributorId: notes.contributorId })
 
     if (updated.length === 0) {
       return {
@@ -41,6 +42,8 @@ export async function removeReportedNote(
         message: "This note could not be found.",
       }
     }
+
+    await syncContributorAchievements(updated[0].contributorId)
 
     revalidatePath("/profile", "layout")
     revalidatePath("/admin/reports")

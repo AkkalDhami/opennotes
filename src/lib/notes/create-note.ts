@@ -3,12 +3,14 @@ import { z } from "zod"
 
 import {
   cleanupOrphanedNoteFile,
-  uploadNotePdf,
+  downloadFromStorage,
 } from "@/services/imagekit.service"
 
 import { ContributionFieldsSchema } from "@/validations/contribution"
 import { generateUniqueSlug } from "@/utils/slug"
 import { db, NewNoteType, notes } from "@/db"
+import imagekitClient from "@/configs/imagekit"
+import { MAX_NOTE_FILE_SIZE } from "@/constants/notes.constants"
 
 // import { USER_STORAGE_LIMIT_BYTES } from "@/constants/notes.constants"
 
@@ -62,7 +64,10 @@ const USER_FACING_MESSAGES: Record<CreateNoteErrorCode, string> = {
   DATABASE_ERROR: "Your note could not be submitted. Please try again.",
 }
 
-export const getUserFacingMessage = (code: CreateNoteErrorCode, existingNoteSlug?: string): string => {
+export const getUserFacingMessage = (
+  code: CreateNoteErrorCode,
+  existingNoteSlug?: string
+): string => {
   const baseMessage = USER_FACING_MESSAGES[code]
 
   if (code === "DUPLICATE_FILE" && existingNoteSlug) {
@@ -85,165 +90,207 @@ export const createNoteFromFormData = async ({
   contributorId,
   formData,
 }: CreateNoteInput): Promise<CreateNoteResult> => {
-  // 1. Determine status server-side.
-  // Do not blindly trust the submitted status.
-  const requestedStatus = getStringField(formData, "status")
+  const fileId = getStringField(formData, "fileId")
 
-  if (
-    requestedStatus &&
-    requestedStatus !== "DRAFT" &&
-    requestedStatus !== "PENDING_REVIEW"
-  ) {
-    throw new CreateNoteError(
-      "VALIDATION_ERROR",
-      getUserFacingMessage("VALIDATION_ERROR")
-    )
-  }
-
-  const isDraft = requestedStatus === "DRAFT"
-
-  // 2. Validate metadata.
-  const rawFields = {
-    title: getStringField(formData, "title"),
-    description: getStringField(formData, "description"),
-    subject: getStringField(formData, "subject"),
-    category: getStringField(formData, "category"),
-    educationLevel: getStringField(formData, "educationLevel"),
-    course: getStringField(formData, "course"),
-    grade: getStringField(formData, "grade"),
-    topic: getStringField(formData, "topic"),
-    academicYear: getStringField(formData, "academicYear"),
-    tags: getStringField(formData, "tags"),
-    sourceType: getStringField(formData, "sourceType") ?? "ORIGINAL",
-    originalAuthor: getStringField(formData, "originalAuthor"),
-    sourceUrl: getStringField(formData, "sourceUrl"),
-    shareConfirmation: formData.get("shareConfirmation") === "true",
-  }
-
-  const parsedFields = ContributionFieldsSchema.safeParse(rawFields)
-
-  if (!parsedFields.success) {
-    console.error(
-      "[create-note] Metadata validation failed:",
-      z.treeifyError(parsedFields.error)
-    )
-
-    throw new CreateNoteError(
-      "VALIDATION_ERROR",
-      getUserFacingMessage("VALIDATION_ERROR")
-    )
-  }
-
-  const fields = parsedFields.data
-
-  // 3. Validate the actual uploaded PDF (fast validation - signature + hash only).
-  const fileEntry = formData.get("file")
-  const file = fileEntry instanceof File ? fileEntry : null
-
-  const fileValidation = await validateUploadedPdfFast(file)
-
-  if (!fileValidation.success) {
-    console.warn(
-      "[create-note] PDF validation failed:",
-      fileValidation.error.code
-    )
-
+  if (!fileId) {
     throw new CreateNoteError(
       "INVALID_FILE",
       getUserFacingMessage("INVALID_FILE")
     )
   }
 
-  const {
-    buffer,
-    size: fileSizeBytes,
-    sha256: fileHash,
-    pageCount,
-  } = fileValidation.data
+  let uploadedFileIsOwned = false
 
-  // 4. Check for duplicate files.
-  // A database-level uniqueness constraint is still required
-  // to protect against concurrent submissions.
-  const existingFile = await db
-    .select({ id: notes.id, slug: notes.slug })
-    .from(notes)
-    .where(and(eq(notes.fileHash, fileHash), ne(notes.status, "REMOVED")))
-    .limit(1)
+  try {
+    let storedFile: Awaited<ReturnType<typeof imagekitClient.files.get>>
 
-  if (existingFile.length > 0) {
-    throw new CreateNoteError(
-      "DUPLICATE_FILE",
-      getUserFacingMessage("DUPLICATE_FILE", existingFile[0].slug),
-      existingFile[0].slug
-    )
-  }
+    try {
+      storedFile = await imagekitClient.files.get(fileId)
+    } catch (error) {
+      console.warn("[create-note] Uploaded file could not be found:", error)
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
 
-  // 5. Generate a unique slug.
-  const slug = await generateUniqueSlug(fields.title, async (candidate) => {
-    const rows = await db
+    const filePathParts = storedFile.filePath?.split("/")
+    const folderName = filePathParts?.[2]
+
+    if (
+      storedFile.fileId !== fileId ||
+      filePathParts?.length !== 4 ||
+      filePathParts[1] !== "notes" ||
+      !folderName?.endsWith(`-${contributorId}`)
+    ) {
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
+
+    const existingNote = await db
       .select({ id: notes.id })
       .from(notes)
-      .where(eq(notes.slug, candidate))
+      .where(eq(notes.fileKey, fileId))
       .limit(1)
 
-    return rows.length > 0
-  })
+    if (existingNote.length > 0) {
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
 
-  // 6. Upload to storage.
-  // IMPORTANT: This must use private/quarantine storage.
-  let uploaded: Awaited<ReturnType<typeof uploadNotePdf>>
+    uploadedFileIsOwned = true
 
-  try {
-    uploaded = await uploadNotePdf(buffer, {
-      userId: contributorId,
-      title: fields.title,
-    })
-  } catch (error) {
-    console.error("[create-note] Storage upload failed:", error)
+    if (
+      storedFile.mime !== "application/pdf" ||
+      !storedFile.size ||
+      storedFile.size > MAX_NOTE_FILE_SIZE
+    ) {
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
 
-    throw new CreateNoteError(
-      "UPLOAD_FAILED",
-      getUserFacingMessage("UPLOAD_FAILED")
+    const requestedStatus = getStringField(formData, "status")
+    if (
+      requestedStatus &&
+      requestedStatus !== "DRAFT" &&
+      requestedStatus !== "PENDING_REVIEW"
+    ) {
+      throw new CreateNoteError(
+        "VALIDATION_ERROR",
+        getUserFacingMessage("VALIDATION_ERROR")
+      )
+    }
+
+    const isDraft = requestedStatus === "DRAFT"
+    const rawFields = {
+      title: getStringField(formData, "title"),
+      description: getStringField(formData, "description"),
+      subject: getStringField(formData, "subject"),
+      category: getStringField(formData, "category"),
+      educationLevel: getStringField(formData, "educationLevel"),
+      course: getStringField(formData, "course"),
+      grade: getStringField(formData, "grade"),
+      topic: getStringField(formData, "topic"),
+      academicYear: getStringField(formData, "academicYear"),
+      tags: getStringField(formData, "tags"),
+      sourceType: getStringField(formData, "sourceType") ?? "ORIGINAL",
+      originalAuthor: getStringField(formData, "originalAuthor"),
+      sourceUrl: getStringField(formData, "sourceUrl"),
+      shareConfirmation: formData.get("shareConfirmation") === "true",
+    }
+
+    const parsedFields = ContributionFieldsSchema.safeParse(rawFields)
+
+    if (!parsedFields.success) {
+      console.error(
+        "[create-note] Metadata validation failed:",
+        z.treeifyError(parsedFields.error)
+      )
+      throw new CreateNoteError(
+        "VALIDATION_ERROR",
+        getUserFacingMessage("VALIDATION_ERROR")
+      )
+    }
+
+    const fields = parsedFields.data
+    let buffer: Buffer
+
+    try {
+      buffer = await downloadFromStorage(fileId)
+    } catch (error) {
+      console.error("[create-note] Uploaded PDF could not be read:", error)
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
+
+    if (buffer.byteLength !== storedFile.size) {
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
+
+    const uploadedFile = new File(
+      [new Uint8Array(buffer)],
+      storedFile.name ?? "note.pdf",
+      { type: storedFile.mime }
     )
-  }
+    const fileValidation = await validateUploadedPdfFast(uploadedFile)
 
-  try {
-    // 7. Insert the note and enforce storage limits atomically.
+    if (!fileValidation.success) {
+      console.warn(
+        "[create-note] PDF validation failed:",
+        fileValidation.error.code
+      )
+      throw new CreateNoteError(
+        "INVALID_FILE",
+        getUserFacingMessage("INVALID_FILE")
+      )
+    }
+
+    const {
+      size: fileSizeBytes,
+      sha256: fileHash,
+      pageCount,
+    } = fileValidation.data
+
+    const existingFile = await db
+      .select({ id: notes.id, slug: notes.slug })
+      .from(notes)
+      .where(and(eq(notes.fileHash, fileHash), ne(notes.status, "REMOVED")))
+      .limit(1)
+
+    if (existingFile.length > 0) {
+      throw new CreateNoteError(
+        "DUPLICATE_FILE",
+        getUserFacingMessage("DUPLICATE_FILE", existingFile[0].slug),
+        existingFile[0].slug
+      )
+    }
+
+    const slug = await generateUniqueSlug(fields.title, async (candidate) => {
+      const rows = await db
+        .select({ id: notes.id })
+        .from(notes)
+        .where(eq(notes.slug, candidate))
+        .limit(1)
+      return rows.length > 0
+    })
+
     const result = await db.transaction(async (tx) => {
       await lockUserStorage(tx, contributorId)
-
       await assertStorageLimitTx(tx, contributorId, fileSizeBytes)
 
       const newNote: NewNoteType = {
         slug,
         title: fields.title,
         description: fields.description || null,
-
         contributorId,
-
         subject: fields.subject,
         category: fields.category,
         educationLevel: fields.educationLevel,
         course: fields.course,
         grade: fields.grade,
-
         topic: fields.topic || null,
         academicYear: fields.academicYear || null,
-
-        fileKey: uploaded.fileId,
+        fileKey: fileId,
         fileHash,
         fileSizeBytes,
         pageCount,
-
         processingStatus: "PROCESSING",
         status: isDraft ? "DRAFT" : "PENDING_REVIEW",
-
         sourceType: fields.sourceType,
         originalAuthor: fields.originalAuthor || null,
         sourceUrl: fields.sourceUrl || null,
-
         downloadCount: 0,
-
         tags: fields.tags
           ? fields.tags
               .split(",")
@@ -261,10 +308,18 @@ export const createNoteFromFormData = async ({
         throw new Error("Note insert returned no row")
       }
 
-      await inngest.send({
-        name: "pdf/process",
-        data: { noteId: row.id, fileKey: uploaded.fileId },
-      })
+      try {
+        await inngest.send({
+          name: "pdf/process",
+          data: { noteId: row.id, fileKey: fileId },
+        })
+      } catch (error) {
+        console.error(
+          "[create-note] Could not enqueue PDF processing. If INNGEST_DEV=1, start the local Inngest server with `npm run dev:inngest`.",
+          error
+        )
+        throw error
+      }
 
       return {
         id: row.id,
@@ -272,17 +327,15 @@ export const createNoteFromFormData = async ({
       }
     })
 
+    uploadedFileIsOwned = false
     return result
   } catch (error) {
-    // 8. Compensate for the storage upload if DB insertion fails.
-    try {
-      await cleanupOrphanedNoteFile(uploaded.fileId)
-    } catch (cleanupError) {
-      // Alert/monitor this: the uploaded object may now be orphaned.
-      console.error(
-        "[create-note] Failed to clean up orphaned file:",
-        cleanupError
-      )
+    if (uploadedFileIsOwned) {
+      await cleanupOrphanedNoteFile(fileId)
+    }
+
+    if (error instanceof CreateNoteError) {
+      throw error
     }
 
     if (error instanceof StorageLimitError) {
@@ -292,9 +345,7 @@ export const createNoteFromFormData = async ({
       )
     }
 
-    // Do not expose internal database errors.
-    console.error("[create-note] Database transaction failed:", error)
-
+    console.error("[create-note] Note creation failed:", error)
     throw new CreateNoteError(
       "DATABASE_ERROR",
       getUserFacingMessage("DATABASE_ERROR")
