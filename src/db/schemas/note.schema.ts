@@ -77,7 +77,7 @@ export const notes = pgTable(
       .default("PROCESSING"),
 
     status: noteStatusEnum("status").notNull().default("PENDING_REVIEW"),
-    // Aggregate counters replace the legacy per-event tracking tables.
+    // Keep counters for fast reads; per-visitor events provide deduplication.
     downloadCount: integer("download_count").notNull().default(0),
     viewCount: integer("view_count").notNull().default(0),
     rejectionReason: text("rejection_reason"),

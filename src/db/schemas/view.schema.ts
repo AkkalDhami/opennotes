@@ -1,5 +1,3 @@
-// Legacy per-view tracking is disabled; notes.view_count is the source of truth.
-/*
 import { index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 import { notes } from "./note.schema"
@@ -22,10 +20,8 @@ export const views = pgTable(
   },
   (t) => [
     index("views_note_idx").on(t.noteId),
-
     uniqueIndex("views_note_viewer_idx").on(t.noteId, t.viewerHash),
   ]
 )
 
 export type ViewType = typeof views.$inferSelect
-*/
