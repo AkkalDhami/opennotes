@@ -18,7 +18,6 @@ import {
   useContributionDetailsSheet,
 } from "@/components/contributions/contribution-details-sheet"
 import { ContributionListItem } from "@/types/contribution"
-import { slugToTitle } from "@/utils/slug"
 import { formatDate } from "@/utils/format-date"
 import { submitDraftContribution } from "@/lib/user/submit-contribution"
 import { useRouter } from "next/navigation"

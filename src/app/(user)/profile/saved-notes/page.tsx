@@ -87,8 +87,8 @@ async function SavedNotesContent({
       </p>
       {view === "list" ? (
         <NoteList className="mt-4">
-          {notes.map((note, index) => (
-            <NoteListItem key={note.id} note={note} index={index} />
+          {notes.map((note) => (
+            <NoteListItem key={note.id} note={note} />
           ))}
         </NoteList>
       ) : (
