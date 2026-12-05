@@ -2,7 +2,6 @@ import {
   CollectionCard,
   type CollectionView,
 } from "@/components/collections/collection-card"
-import { Reveal } from "@/components/shared/reveal"
 import { CollectionViewSwitcher } from "@/components/user/collections/collection-view-switcher"
 import { buildCollectionSharePath } from "@/lib/user/collection-share"
 import type { PublicCollection } from "@/types/contributor"
@@ -74,30 +73,22 @@ export function ContributorCollections({
               : "grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3"
           }
         >
-          {items.map((collection, index) =>
+          {items.map((collection) =>
             view === "list" ? (
               <CollectionCard
                 key={collection.id}
                 c={collection}
                 href={buildCollectionSharePath(collection)}
                 view="list"
-                index={index}
-                reveal
               />
             ) : (
-              <Reveal
-                key={collection.id}
-                className="h-full"
-                amount={0.2}
-                delay={Math.min(index, 5) * 0.06}
-              >
+              <div key={collection.id} className="h-full">
                 <CollectionCard
                   c={collection}
                   href={buildCollectionSharePath(collection)}
                   view="grid"
-                  reveal={false}
                 />
-              </Reveal>
+              </div>
             )
           )}
         </div>

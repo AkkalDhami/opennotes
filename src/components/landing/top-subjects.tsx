@@ -25,7 +25,6 @@ import {
 
 import { Section } from "@/components/ui/section"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Reveal, StaggerGroup, StaggerItem } from "@/components/shared/reveal"
 import { SectionHeader } from "@/components/shared/section-header"
 import { getTopSubjects, type TopSubject } from "@/lib/notes/queries"
 import type { NoteView } from "@/types/note"
@@ -210,7 +209,7 @@ async function TopSubjectsData({
   }
 
   return (
-    <StaggerGroup
+    <div
       className={cn(
         "mt-6",
         view === "list"
@@ -219,14 +218,14 @@ async function TopSubjectsData({
       )}
     >
       {subjects.map((subject) => (
-        <StaggerItem
+        <div
           key={subject.id}
           className={view === "grid" ? "h-full" : undefined}
         >
           <SubjectCard subject={subject} view={view} />
-        </StaggerItem>
+        </div>
       ))}
-    </StaggerGroup>
+    </div>
   )
 }
 
@@ -240,16 +239,14 @@ export function TopSubjectsSection({
       aria-labelledby="top-subjects-heading"
       className="px-4"
     >
-      <Reveal>
-        <SectionHeader
-          headingId="top-subjects-heading"
-          title="Top Subjects"
-          description="Explore the subjects with the most shared notes and find your next study resource."
-          viewAllHref="/notes"
-          viewAllLabel="Browse all notes"
-          highlight="Subjects"
-        />
-      </Reveal>
+      <SectionHeader
+        headingId="top-subjects-heading"
+        title="Top Subjects"
+        description="Explore the subjects with the most shared notes and find your next study resource."
+        viewAllHref="/notes"
+        viewAllLabel="Browse all notes"
+        highlight="Subjects"
+      />
 
       <Suspense fallback={<TopSubjectsSkeleton view={view} />}>
         <TopSubjectsData view={view} limit={limit} />

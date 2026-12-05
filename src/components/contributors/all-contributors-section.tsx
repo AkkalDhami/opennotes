@@ -3,7 +3,6 @@ import { ContributorSearch } from "@/components/admin/contributors/contributor-s
 import { ContributorSortSelect } from "@/components/admin/contributors/contributor-sort"
 import { ContributorsEmptyState } from "@/components/admin/contributors/contributors-empty-state"
 import { ContributorsTable } from "@/components/admin/contributors/contributors-table"
-import { Reveal } from "@/components/shared/reveal"
 import { Heading } from "@/components/ui/heading"
 import { Highlight } from "@/components/ui/highlight"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -88,7 +87,7 @@ export async function AllContributorsSection({
       className={cn("mt-10", className)}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <Reveal className="space-y-2">
+        <div className="space-y-2">
           <Heading id="all-contributors-heading">
             {title}{" "}
             <Highlight animate={false} color="var(--primary)" variant="outline">
@@ -96,7 +95,7 @@ export async function AllContributorsSection({
             </Highlight>
           </Heading>
           <SubHeading>{description}</SubHeading>
-        </Reveal>
+        </div>
 
         {basePath === "/" ? (
           <Link
@@ -136,19 +135,17 @@ export async function AllContributorsSection({
       </div>
 
       {basePath !== "/" && (
-        <Reveal className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
           <div className="flex-1">
             <ContributorSearch />
           </div>
           <ContributorSortSelect />
-        </Reveal>
+        </div>
       )}
 
       <div className="mt-6">
         {contributors.length === 0 ? (
-          <Reveal>
-            <ContributorsEmptyState variant="no-results" />
-          </Reveal>
+          <ContributorsEmptyState variant="no-results" />
         ) : (
           <ContributorsTable
             contributors={contributors}
@@ -159,30 +156,51 @@ export async function AllContributorsSection({
       </div>
 
       {totalCount > 0 && (
-        <Reveal className="mt-10">
+        <div className="mt-10">
           <ContributorPagination
             page={currentPage}
             totalPages={totalPages}
             buildHref={buildHref}
           />
-        </Reveal>
+        </div>
       )}
     </section>
   )
 }
 
-export function AllContributorsSectionFallback() {
+export function AllContributorsSectionFallback({
+  title = "Contributor",
+  highlight = "Leaderboard",
+  description = "Top learners sharing their knowledge. Climb the ranks by sharing your notes.",
+  showControls = false,
+}: {
+  title?: string
+  highlight?: string
+  description?: string
+  showControls?: boolean
+} = {}) {
   return (
     <section
       className="mt-10"
       aria-label="Loading contributors"
       aria-busy="true"
     >
-      <Skeleton className="h-9 w-64 max-w-full" />
-      <Skeleton className="mt-3 h-5 w-full max-w-md" />
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
-        <Skeleton className="h-10 flex-1 sm:max-w-md" />
-        <Skeleton className="h-10 w-47.5" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <Heading id="all-contributors-heading">
+            {title}{" "}
+            <Highlight animate={false} color="var(--primary)" variant="outline">
+              {highlight}
+            </Highlight>
+          </Heading>
+          <SubHeading>{description}</SubHeading>
+        </div>
+        {showControls && (
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Skeleton className="h-10 flex-1 sm:w-64" />
+            <Skeleton className="h-10 w-47.5" />
+          </div>
+        )}
       </div>
       <Skeleton className="mt-6 h-80 w-full rounded-lg" />
     </section>

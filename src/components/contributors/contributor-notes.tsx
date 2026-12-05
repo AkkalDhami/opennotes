@@ -1,6 +1,5 @@
 import { NoteCard } from "@/components/notes/note-card"
 import { NoteList, NoteListItem } from "@/components/notes/note-list"
-import { Reveal } from "@/components/shared/reveal"
 import { CollectionViewSwitcher } from "@/components/user/collections/collection-view-switcher"
 import type { NoteView, PublicNote } from "@/types/note"
 import type { NoteSort } from "@/types/contributor"
@@ -81,27 +80,16 @@ export function ContributorNotes({
         <>
           {view === "list" ? (
             <NoteList>
-              {notes.map((note, index) => (
-                <NoteListItem
-                  key={note.id}
-                  note={note}
-                  isOwner={isOwner}
-                  index={index}
-                  reveal
-                />
+              {notes.map((note) => (
+                <NoteListItem key={note.id} note={note} isOwner={isOwner} />
               ))}
             </NoteList>
           ) : (
             <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {notes.map((note, index) => (
-                <Reveal
-                  key={note.id}
-                  className="h-full"
-                  amount={0.2}
-                  delay={Math.min(index, 5) * 0.06}
-                >
+              {notes.map((note) => (
+                <div key={note.id} className="h-full">
                   <NoteCard note={note} fullHeight isOwner={isOwner} />
-                </Reveal>
+                </div>
               ))}
             </div>
           )}

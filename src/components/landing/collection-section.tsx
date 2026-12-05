@@ -1,6 +1,5 @@
 "use client"
 
-import { Reveal } from "@/components/shared/reveal"
 import { SectionHeader } from "@/components/shared/section-header"
 import { Section } from "@/components/ui/section"
 import {
@@ -23,16 +22,14 @@ export function CollectionSection({
 }: CollectionSectionProps) {
   return (
     <Section id="collections-section" aria-labelledby="collections-heading">
-      <Reveal>
-        <SectionHeader
-          headingId="collections-heading"
-          title="Study Collections"
-          highlight="Collections"
-          description="Find organized study materials shared by the community."
-          viewAllHref="/collections"
-          viewAllLabel="View all collections"
-        />
-      </Reveal>
+      <SectionHeader
+        headingId="collections-heading"
+        title="Study Collections"
+        highlight="Collections"
+        description="Find organized study materials shared by the community."
+        viewAllHref="/collections"
+        viewAllLabel="View all collections"
+      />
 
       <div
         className={
@@ -41,18 +38,11 @@ export function CollectionSection({
             : "mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         }
       >
-        {collections.map((collection, index) => (
-          <Reveal
-            key={collection.slug}
-            className="h-full"
-            amount={0.2}
-            delay={Math.min(index, 5) * 0.07}
-          >
+        {collections.map((collection) => (
+          <div key={collection.slug} className="h-full">
             <CollectionCard
               c={collection}
-              index={index}
               view={view}
-              reveal={false}
               action={
                 <CollectionSaveButton
                   compact
@@ -61,7 +51,7 @@ export function CollectionSection({
                 />
               }
             />
-          </Reveal>
+          </div>
         ))}
       </div>
     </Section>

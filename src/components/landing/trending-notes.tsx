@@ -1,5 +1,4 @@
 import { SectionHeader } from "@/components/shared/section-header"
-import { Reveal } from "@/components/shared/reveal"
 import {
   NoteCardSkeleton,
   NoteListSkeleton,
@@ -59,16 +58,14 @@ export function TrendingNotes({ view = "grid" }: TrendingNotesSectionProps) {
       aria-labelledby="trending-notes-heading"
       className="px-0"
     >
-      <Reveal>
-        <SectionHeader
-          headingId="trending-notes-heading"
-          title="Trending notes"
-          description="Notes students are reading and downloading right now."
-          viewAllHref="/notes"
-          viewAllLabel="View all notes"
-          highlight="notes"
-        />
-      </Reveal>
+      <SectionHeader
+        headingId="trending-notes-heading"
+        title="Trending notes"
+        description="Notes students are reading and downloading right now."
+        viewAllHref="/notes"
+        viewAllLabel="View all notes"
+        highlight="notes"
+      />
       <TrendingNotesSection view={view} />
     </Section>
   )
