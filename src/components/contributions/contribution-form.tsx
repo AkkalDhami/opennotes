@@ -153,6 +153,15 @@ interface ApiResponse {
   }
 }
 
+interface ImageKitUploadAuth {
+  token: string
+  expire: number
+  signature: string
+  publicKey: string
+  folder: string
+  fileName: string
+}
+
 interface INoteSourceOptions {
   value: NoteSourceType
   label: string
@@ -314,7 +323,8 @@ export function ContributionForm({
       formData.append("sourceUrl", values.sourceUrl ?? "")
       formData.append("academicYear", values.academicYear ?? "")
       if (!isEditing) {
-        formData.append("file", values.file)
+        const fileId = await uploadPdfDirectly(values.file, setUploadProgress)
+        formData.append("fileId", fileId)
       }
       formData.append("tags", values.tags ?? "")
       if (isEditing) {
@@ -1019,7 +1029,9 @@ export function ContributionForm({
         )}
         <Button
           type="submit"
-          disabled={isSubmitting || !form.formState.isValid || (!isDirty && !isEditing)}
+          disabled={
+            isSubmitting || !form.formState.isValid || (!isDirty && !isEditing)
+          }
           onClick={() => {
             setIsSavingDraft(false)
           }}
@@ -1089,7 +1101,10 @@ function submitWithProgress(
         console.error("JSON parse failed:", error)
         resolve({
           success: false,
-          message: `Invalid JSON response from server. HTTP ${xhr.status}`,
+          message:
+            xhr.status === 413
+              ? "The request exceeded the server's size limit. Try a smaller PDF."
+              : `Invalid JSON response from server. HTTP ${xhr.status}`,
         })
       }
     }
@@ -1100,5 +1115,91 @@ function submitWithProgress(
         message: "Network error while submitting.",
       })
     xhr.send(formData)
+  })
+}
+
+async function uploadPdfDirectly(
+  file: File,
+  onProgress: (percent: number) => void
+): Promise<string> {
+  const authResponse = await fetch("/api/notes/upload-auth", {
+    method: "POST",
+    cache: "no-store",
+  })
+  const authPayload = (await authResponse.json().catch(() => null)) as
+    (Partial<ImageKitUploadAuth> & { message?: string }) | null
+
+  if (!authResponse.ok) {
+    throw new Error(
+      authPayload?.message ?? "Unable to prepare a secure PDF upload."
+    )
+  }
+
+  if (
+    !authPayload?.token ||
+    !authPayload.expire ||
+    !authPayload.signature ||
+    !authPayload.publicKey ||
+    !authPayload.folder ||
+    !authPayload.fileName
+  ) {
+    throw new Error("Unable to prepare a secure PDF upload.")
+  }
+
+  const uploadData = new FormData()
+  uploadData.append("file", file)
+  uploadData.append("fileName", authPayload.fileName)
+  uploadData.append("folder", authPayload.folder)
+  uploadData.append("token", authPayload.token)
+  uploadData.append("expire", String(authPayload.expire))
+  uploadData.append("signature", authPayload.signature)
+  uploadData.append("publicKey", authPayload.publicKey)
+  uploadData.append("useUniqueFileName", "false")
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open("POST", "https://upload.imagekit.io/api/v1/files/upload")
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.round((event.loaded / event.total) * 100))
+      }
+    }
+
+    xhr.onload = () => {
+      let payload: { fileId?: string; message?: string } | null
+
+      try {
+        payload = JSON.parse(xhr.responseText || "null") as {
+          fileId?: string
+          message?: string
+        } | null
+      } catch {
+        reject(
+          new Error(
+            xhr.status === 413
+              ? "This PDF exceeds the storage provider's upload limit."
+              : "The storage service returned an invalid response."
+          )
+        )
+        return
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300 || !payload?.fileId) {
+        reject(
+          new Error(
+            xhr.status === 413
+              ? "This PDF exceeds the storage provider's upload limit."
+              : (payload?.message ?? "Unable to upload your PDF.")
+          )
+        )
+        return
+      }
+
+      resolve(payload.fileId)
+    }
+
+    xhr.onerror = () => reject(new Error("Network error while uploading PDF."))
+    xhr.send(uploadData)
   })
 }
