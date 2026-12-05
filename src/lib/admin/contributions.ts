@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { eq } from "drizzle-orm"
 import { db, notes } from "@/db"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
+import { syncContributorAchievements } from "@/lib/contributors/sync"
 import {
   canTransition,
   getRevalidatePaths,
@@ -62,6 +63,7 @@ export async function approveContribution(
       })
       .where(eq(notes.id, noteId))
 
+    await syncContributorAchievements(note.contributorId)
     revalidateAll(noteId)
 
     return { success: true, message: "Contribution approved successfully." }
@@ -103,6 +105,7 @@ export async function rejectContribution(
       .set({ status: "REJECTED", rejectionReason: parsed.data.reason })
       .where(eq(notes.id, noteId))
 
+    await syncContributorAchievements(note.contributorId)
     revalidateAll(noteId)
 
     return { success: true, message: "Contribution rejected." }
@@ -135,6 +138,7 @@ export async function removeContribution(
       .set({ status: "REMOVED" })
       .where(eq(notes.id, noteId))
 
+    await syncContributorAchievements(note.contributorId)
     revalidateAll(noteId)
 
     return { success: true, message: "Contribution removed." }
@@ -167,6 +171,7 @@ export async function restoreContribution(
       .set({ status: "PUBLISHED", publishedAt: new Date() })
       .where(eq(notes.id, noteId))
 
+    await syncContributorAchievements(note.contributorId)
     revalidateAll(noteId)
 
     return { success: true, message: "Contribution published successfully." }

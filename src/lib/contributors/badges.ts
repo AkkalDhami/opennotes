@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import { db } from "@/db"
 import { badges, userBadges } from "@/db"
 import { BADGE_DEFINITIONS } from "./badge-definitions"
@@ -10,6 +10,8 @@ import { ContributorMetrics } from "./scoring"
  * left untouched by slug.
  */
 export async function seedBadges(): Promise<void> {
+  if (BADGE_DEFINITIONS.length === 0) return
+
   await db
     .insert(badges)
     .values(
@@ -45,42 +47,57 @@ export async function syncContributorBadges(
   userId: string,
   metrics: ContributorMetrics
 ): Promise<void> {
+  const managedSlugs = BADGE_DEFINITIONS.map((badge) => badge.slug)
+  if (managedSlugs.length === 0) return
+
+  await seedBadges()
+
   const qualifyingSlugs = evaluateContributorBadges(metrics)
 
-  const qualifyingBadgeRows = qualifyingSlugs.length
-    ? await db
-        .select()
-        .from(badges)
-        .where(inArray(badges.slug, qualifyingSlugs))
-    : []
-  const qualifyingBadgeIds = new Set(qualifyingBadgeRows.map((b) => b.id))
-
-  const existing = await db
-    .select()
-    .from(userBadges)
-    .where(eq(userBadges.userId, userId))
-  const existingBadgeIds = new Set(existing.map((u) => u.badgeId))
-
-  const toInsert = qualifyingBadgeRows.filter(
-    (b) => !existingBadgeIds.has(b.id)
-  )
-  const toDelete = existing.filter((u) => !qualifyingBadgeIds.has(u.badgeId))
-
-  if (toInsert.length > 0) {
-    await db
-      .insert(userBadges)
-      .values(toInsert.map((b) => ({ userId, badgeId: b.id })))
-      // Belt-and-suspenders: the unique(userId, badgeId) index already
-      // prevents duplicates even under concurrent syncs (§9).
-      .onConflictDoNothing({ target: [userBadges.userId, userBadges.badgeId] })
-  }
-
-  if (toDelete.length > 0) {
-    await db.delete(userBadges).where(
-      inArray(
-        userBadges.id,
-        toDelete.map((u) => u.id)
-      )
+  await db.transaction(async (tx) => {
+    const managedBadges = await tx
+      .select({ id: badges.id, slug: badges.slug })
+      .from(badges)
+      .where(inArray(badges.slug, managedSlugs))
+    const qualifyingBadgeIds = new Set(
+      managedBadges
+        .filter((badge) => qualifyingSlugs.includes(badge.slug))
+        .map((badge) => badge.id)
     )
-  }
+
+    const existing = await tx
+      .select({ id: userBadges.id, badgeId: userBadges.badgeId })
+      .from(userBadges)
+      .innerJoin(badges, eq(userBadges.badgeId, badges.id))
+      .where(
+        and(eq(userBadges.userId, userId), inArray(badges.slug, managedSlugs))
+      )
+    const existingBadgeIds = new Set(existing.map((row) => row.badgeId))
+
+    const toInsert = managedBadges.filter(
+      (badge) =>
+        qualifyingBadgeIds.has(badge.id) && !existingBadgeIds.has(badge.id)
+    )
+    const toDelete = existing.filter(
+      (row) => !qualifyingBadgeIds.has(row.badgeId)
+    )
+
+    if (toInsert.length > 0) {
+      await tx
+        .insert(userBadges)
+        .values(toInsert.map((badge) => ({ userId, badgeId: badge.id })))
+        .onConflictDoNothing({
+          target: [userBadges.userId, userBadges.badgeId],
+        })
+    }
+
+    if (toDelete.length > 0) {
+      await tx.delete(userBadges).where(
+        inArray(
+          userBadges.id,
+          toDelete.map((row) => row.id)
+        )
+      )
+    }
+  })
 }

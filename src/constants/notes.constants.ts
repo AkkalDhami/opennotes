@@ -18,7 +18,8 @@ export const NOTE_GRADE_MAX_LENGTH = 64
 export const NOTE_TOPIC_MAX_LENGTH = 128
 export const NOTE_ACADEMIC_YEAR_MAX_LENGTH = 16
 
-export const NOTES_IMAGEKIT_FOLDER = (userId: string) => `/notes/${userId}`
+export const NOTES_IMAGEKIT_FOLDER = (username: string, userId: string) =>
+  `/notes/${username}-${userId}`
 
 export const SUBJECTS = [
   // Science

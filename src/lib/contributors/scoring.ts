@@ -61,43 +61,50 @@ export function calculateTier(score: number): { tier: number; label: string } {
 }
 
 /**
- * Fetches the raw eligible-contribution counts for a single contributor
- * directly from the `notes` table. No caching, no stored counters — this
- * always reflects the note table's current state.
+ * Fetches current eligible note metrics and bookmark totals separately so
+ * multiple bookmarks on one note cannot inflate its views or downloads.
  */
 
 export async function getContributorRawCounts(
   userId: string
 ): Promise<ContributorRawCounts> {
-  const [row] = await db
-    .select({
-      publishedNotes: sql<number>`count(distinct ${notes.id})::int`,
+  const contributorNotes = and(
+    eq(notes.contributorId, userId),
+    eq(notes.status, "PUBLISHED")
+  )
 
-      downloads: sql<number>`
-        coalesce(sum(${notes.downloadCount}), 0)::int
-      `,
+  const [[noteCounts], [bookmarkCounts]] = await Promise.all([
+    db
+      .select({
+        publishedNotes: sql<number>`count(${notes.id})::int`,
+        downloads: sql<number>`coalesce(sum(${notes.downloadCount}), 0)::int`,
+        views: sql<number>`coalesce(sum(${notes.viewCount}), 0)::int`,
+        activeMonths: sql<number>`count(distinct date_trunc('month', ${notes.publishedAt}))::int`,
+        distinctSubjects: sql<number>`count(distinct ${notes.subject})::int`,
+      })
+      .from(notes)
+      .where(contributorNotes),
+    db
+      .select({
+        bookmarks: sql<number>`count(${bookmarks.noteId})::int`,
+      })
+      .from(bookmarks)
+      .innerJoin(notes, eq(bookmarks.noteId, notes.id))
+      .where(contributorNotes),
+  ])
 
-      views: sql<number>`
-        coalesce(sum(${notes.viewCount}), 0)::int
-      `,
-
-      bookmarks: sql<number>`
-        count(${bookmarks.noteId})::int
-      `,
-
-      activeMonths: sql<number>`
-        count(distinct date_trunc('month', ${notes.publishedAt}))::int
-      `,
-
-      distinctSubjects: sql<number>`
-        count(distinct ${notes.subject})::int
-      `,
-    })
-    .from(notes)
-    .leftJoin(bookmarks, eq(bookmarks.noteId, notes.id))
-    .where(and(eq(notes.contributorId, userId), eq(notes.status, "PUBLISHED")))
-
-  return row ?? EMPTY_COUNTS
+  return {
+    publishedNotes: Number(
+      noteCounts?.publishedNotes ?? EMPTY_COUNTS.publishedNotes
+    ),
+    downloads: Number(noteCounts?.downloads ?? EMPTY_COUNTS.downloads),
+    views: Number(noteCounts?.views ?? EMPTY_COUNTS.views),
+    bookmarks: Number(bookmarkCounts?.bookmarks ?? EMPTY_COUNTS.bookmarks),
+    activeMonths: Number(noteCounts?.activeMonths ?? EMPTY_COUNTS.activeMonths),
+    distinctSubjects: Number(
+      noteCounts?.distinctSubjects ?? EMPTY_COUNTS.distinctSubjects
+    ),
+  }
 }
 
 export async function calculateContributorScore(
