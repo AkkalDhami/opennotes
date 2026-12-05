@@ -6,7 +6,6 @@ import {
   CheckmarkCircle02Icon,
   Locker01Icon,
 } from "@hugeicons/core-free-icons"
-import { motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -291,7 +290,6 @@ export function BadgeGrid({
   previewCount = 6,
   showAll = false,
 }: BadgeGridProps) {
-  const shouldReduceMotion = useReducedMotion()
   const earned = new Set(
     BADGE_DEFINITIONS.filter((badge) => earnedSlugs.includes(badge.slug)).map(
       (badge) => badge.slug
@@ -311,53 +309,24 @@ export function BadgeGrid({
   return (
     <div className="space-y-5">
       {featuredBadge && (
-        <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-          whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <BadgeSpotlight
-            badge={featuredBadge}
-            earned={earned.has(featuredBadge.slug)}
-          />
-        </motion.div>
+        <BadgeSpotlight
+          badge={featuredBadge}
+          earned={earned.has(featuredBadge.slug)}
+        />
       )}
 
-      <motion.div
-        initial={shouldReduceMotion ? false : "hidden"}
-        whileInView={shouldReduceMotion ? undefined : "show"}
-        viewport={{ once: true, amount: 0.12 }}
-        variants={{
-          hidden: {},
-          show: { transition: { staggerChildren: 0.04 } },
-        }}
+      <div
         className={cn(
           "grid grid-cols-1 gap-3 sm:grid-cols-2",
           showAll && "lg:grid-cols-3"
         )}
       >
-        {visibleBadges.map((badge, index) => (
-          <motion.div
-            key={badge.slug}
-            className="h-full"
-            variants={{
-              hidden: { opacity: 0, y: 8 },
-              show: {
-                opacity: 1,
-                y: 0,
-                transition: {
-                  duration: 0.35,
-                  ease: [0.22, 1, 0.36, 1],
-                  delay: (index % 3) * 0.04,
-                },
-              },
-            }}
-          >
+        {visibleBadges.map((badge) => (
+          <div key={badge.slug} className="h-full">
             <BadgeCard badge={badge} earned={earned.has(badge.slug)} />
-          </motion.div>
+          </div>
         ))}
-      </motion.div>
+      </div>
 
       {!showAll && (
         <Sheet>

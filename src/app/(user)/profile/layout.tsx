@@ -14,8 +14,13 @@ import { SearchBox, SearchBoxProvider } from "@/components/search/search-box"
 
 import { Separator } from "@/components/ui/separator"
 import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
   SidebarInset,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
@@ -50,7 +55,19 @@ async function UserStorageContent({
   return <UserStorageMeter usage={storageUsage} />
 }
 
-export default async function UserLayout({
+export default function UserLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <Suspense fallback={<UserLayoutFallback />}>
+      <AuthenticatedUserLayout>{children}</AuthenticatedUserLayout>
+    </Suspense>
+  )
+}
+
+async function AuthenticatedUserLayout({
   children,
 }: {
   children: React.ReactNode
@@ -112,5 +129,63 @@ export default async function UserLayout({
         </SidebarInset>
       </SidebarProvider>
     </SearchBoxProvider>
+  )
+}
+
+function UserLayoutFallback() {
+  const storageSlot = <Skeleton className="h-20 w-full rounded-lg" />
+
+  return (
+    <SidebarProvider>
+      <Sidebar collapsible="icon">
+        <SidebarHeader>
+          <div className="mt-2 px-2">
+            <Skeleton className="h-8 w-36" />
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <div className="space-y-3 px-4 py-5">
+            <Skeleton className="h-9 w-full" />
+            {Array.from({ length: 8 }).map((_, index) => (
+              <Skeleton key={index} className="h-8 w-full" />
+            ))}
+          </div>
+        </SidebarContent>
+        <SidebarFooter>
+          <div className="px-1 pb-1">{storageSlot}</div>
+          <Skeleton className="h-12 w-full rounded-lg" />
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+      <SidebarInset>
+        <header className="sticky top-0 right-0 left-0 z-50 flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-4 sm:h-16 sm:px-0 sm:pr-6">
+          <div className="sm:hidden">
+            <Logo />
+          </div>
+          <div className="hidden items-center gap-4 px-3 sm:flex">
+            <SidebarTrigger />
+            <Separator orientation="vertical" className="mt-2 h-4" />
+            <Skeleton className="h-5 w-36" />
+          </div>
+          <div className="flex items-center gap-1">
+            <Skeleton className="size-9 rounded-md" />
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <MobileNav items={USER_SIDEBAR_ITEMS} storageSlot={storageSlot} />
+
+        <div className="flex flex-1 flex-col gap-4 px-6 pt-6 pb-8">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-56 max-w-full" />
+            <Skeleton className="h-4 w-80 max-w-full" />
+          </div>
+          <Skeleton className="h-64 w-full rounded-lg" />
+          <Footer minimal />
+        </div>
+
+        <BackToTop />
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

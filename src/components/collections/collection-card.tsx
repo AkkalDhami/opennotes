@@ -1,7 +1,6 @@
 "use client"
 import type { ReactNode } from "react"
 import Link from "next/link"
-import { motion, useReducedMotion } from "motion/react"
 import { Route } from "next"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 import { formatCompactNumber, formatNoteMeta } from "@/utils/format"
@@ -29,43 +28,20 @@ export type CollectionView = "grid" | "list"
 
 interface CollectionCardProps {
   c: CollectionCardData
-  index?: number
   href?: string
   view?: CollectionView
-  reveal?: boolean
   action?: ReactNode
 }
 
 export function CollectionCard({
   c,
-  index = 0,
   href = `/collections/${c.slug}`,
   view = "grid",
-  reveal = true,
   action,
 }: CollectionCardProps) {
-  const shouldReduceMotion = useReducedMotion()
-
   if (view === "list") {
     return (
-      <motion.article
-        initial={reveal && !shouldReduceMotion ? { opacity: 0, y: 6 } : false}
-        whileInView={
-          reveal && !shouldReduceMotion ? { opacity: 1, y: 0 } : undefined
-        }
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{
-          duration: 0.35,
-          ease: "easeOut",
-          delay: Math.min(index, 8) * 0.04,
-        }}
-        whileHover={
-          shouldReduceMotion
-            ? undefined
-            : { transition: { duration: 0.2, ease: "easeOut" } }
-        }
-        className="group relative space-y-3 border-t py-4"
-      >
+      <article className="group relative space-y-3 border-t py-4">
         <Link
           href={href as Route}
           aria-label={c.name}
@@ -125,27 +101,13 @@ export function CollectionCard({
             </p>
           </div>
         </div>
-      </motion.article>
+      </article>
     )
   }
 
   return (
     <Tilt isRevese className="h-full">
-      <motion.article
-        initial={reveal && !shouldReduceMotion ? { opacity: 0, y: 6 } : false}
-        animate={reveal ? { opacity: 1, y: 0 } : undefined}
-        transition={{
-          duration: 0.18,
-          ease: "easeOut",
-          delay: Math.min(index, 8) * 0.02,
-        }}
-        whileHover={
-          shouldReduceMotion
-            ? undefined
-            : { transition: { duration: 0.2, ease: "easeOut" } }
-        }
-        className="group relative flex h-full flex-col gap-4 rounded-lg border bg-card p-5 transition-colors hover:bg-muted"
-      >
+      <article className="group relative flex h-full flex-col gap-4 rounded-lg border bg-card p-5 transition-colors hover:bg-muted">
         <NoiseTexture noiseOpacity={0.2} />
         <Link
           href={href as Route}
@@ -198,7 +160,7 @@ export function CollectionCard({
               : `${formatCompactNumber(c.saves)} Saves`,
           ])}
         </p>
-      </motion.article>
+      </article>
     </Tilt>
   )
 }

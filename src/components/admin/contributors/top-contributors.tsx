@@ -8,7 +8,6 @@ import { ContributorRanking } from "@/lib/contributors/contributors-ranking"
 import { TopContributorCard } from "./top-contributor-card"
 import { Route } from "next"
 import { Highlight } from "@/components/ui/highlight"
-import { Reveal, StaggerGroup, StaggerItem } from "@/components/shared/reveal"
 import { Tilt } from "@/components/ui/tilt"
 
 const MAX_TOP_CONTRIBUTORS = 6
@@ -51,7 +50,6 @@ export function TopContributors({
   className,
   home = false,
   admin = false,
-  reveal = false,
   showOpenSpot = false,
 }: {
   contributors: ContributorRanking[]
@@ -103,13 +101,15 @@ export function TopContributors({
   )
 
   const contributorItems = visibleContributors.map((contributor) => {
-    const card = <TopContributorCard contributor={contributor} admin={admin} />
+    const card = (
+      <TopContributorCard
+        contributor={contributor}
+        admin={admin}
+        animateEntrance={admin}
+      />
+    )
 
-    return reveal ? (
-      <StaggerItem key={contributor.userId} className="h-full">
-        {card}
-      </StaggerItem>
-    ) : (
+    return (
       <div key={contributor.userId} className="h-full">
         {card}
       </div>
@@ -117,15 +117,9 @@ export function TopContributors({
   })
 
   const openSpotItem = showOpenSpot ? (
-    reveal ? (
-      <StaggerItem className="h-full">
-        <OpenSpotCard />
-      </StaggerItem>
-    ) : (
-      <div className="h-full">
-        <OpenSpotCard />
-      </div>
-    )
+    <div className="h-full">
+      <OpenSpotCard />
+    </div>
   ) : null
 
   return (
@@ -133,23 +127,12 @@ export function TopContributors({
       aria-labelledby="top-contributors-heading"
       className={cn(className)}
     >
-      {reveal ? <Reveal>{header}</Reveal> : header}
-      {reveal ? (
-        <StaggerGroup
-          className={
-            CONTRIBUTORS_GRID_CLASS
-            // "mt-6 columns-1 space-y-4 sm:columns-1 md:columns-2 lg:columns-3"
-          }
-        >
-          {contributorItems}
-          {openSpotItem}
-        </StaggerGroup>
-      ) : (
-        <div className={CONTRIBUTORS_GRID_CLASS}>
-          {contributorItems}
-          {openSpotItem}
-        </div>
-      )}
+      {header}
+
+      <div className={CONTRIBUTORS_GRID_CLASS}>
+        {contributorItems}
+        {openSpotItem}
+      </div>
     </section>
   )
 }

@@ -5,8 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import type { Route } from "next"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { motion, useReducedMotion } from "motion/react"
-
 import type { ContributorListItem } from "@/lib/admin/queries"
 import { formatDate } from "@/utils/format-date"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
@@ -22,8 +20,6 @@ import {
 import { formatCompactNumber } from "@/utils/format"
 import { cn } from "@/lib/utils"
 
-const MotionTableRow = motion.create(TableRow)
-
 export function ContributorsTable({
   contributors,
   startRank = 1,
@@ -33,7 +29,6 @@ export function ContributorsTable({
   startRank?: number
   currentUser?: Pick<ContributorListItem, "username"> | null
 }) {
-  const shouldReduceMotion = useReducedMotion()
   const router = useRouter()
 
   return (
@@ -80,7 +75,7 @@ export function ContributorsTable({
           const isCurrentUser = currentUser?.username === contributor.username
 
           return (
-            <MotionTableRow
+            <TableRow
               key={contributor.id}
               className={cn(
                 "group/contributor cursor-pointer hover:bg-transparent",
@@ -94,14 +89,6 @@ export function ContributorsTable({
                 if (window.getSelection()?.toString().trim()) return
 
                 router.push(href)
-              }}
-              initial={shouldReduceMotion ? false : { opacity: 0 }}
-              whileInView={shouldReduceMotion ? undefined : { opacity: 1 }}
-              viewport={{ once: true, amount: 0.4, margin: "-40px" }}
-              transition={{
-                duration: 0.3,
-                ease: "easeOut",
-                delay: shouldReduceMotion ? 0 : Math.min(index, 5) * 0.05,
               }}
             >
               <TableCell className="w-16 text-center font-heading font-medium tabular-nums">
@@ -170,7 +157,7 @@ export function ContributorsTable({
                   aria-hidden="true"
                 />
               </TableCell>
-            </MotionTableRow>
+            </TableRow>
           )
         })}
       </TableBody>

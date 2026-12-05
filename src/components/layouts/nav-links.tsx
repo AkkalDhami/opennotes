@@ -34,6 +34,7 @@ export function NavLinks({
               <Link
                 key={item.label}
                 href={item.href as Route}
+
                 className={cn(
                   "font-mediumm relative cursor-pointer px-3 py-1.5 transition-colors duration-200 hover:text-primary",
                   isActive ? "text-primary" : "text-muted-foreground"

@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { Route } from "next"
-import { motion, useReducedMotion } from "motion/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowUpRight01Icon,
@@ -26,8 +25,6 @@ interface NoteListItemProps {
   note: PublicNote
   /** Same meaning as on NoteCard: hides the contributor block on a contributor's own page. */
   isOwner?: boolean
-  index?: number
-  reveal?: boolean
 }
 
 export function NoteList({
@@ -58,15 +55,8 @@ function Stat({ value, label }: { value: string; label: string }) {
 const plural = (count: number, one: string, many: string) =>
   count === 1 ? one : many
 
-export function NoteListItem({
-  note,
-  isOwner = false,
-  index = 0,
-  reveal = false,
-}: NoteListItemProps) {
+export function NoteListItem({ note, isOwner = false }: NoteListItemProps) {
   const { open } = useModal()
-  const shouldReduceMotion = useReducedMotion()
-  const shouldReveal = reveal && !shouldReduceMotion
 
   const { subject, educationLevel, course, grade } = getEducationNames({
     subject: note.subject,
@@ -78,17 +68,7 @@ export function NoteListItem({
   const pageCount = note.pageCount ?? 0
 
   return (
-    <motion.li
-      initial={shouldReveal ? { opacity: 0, y: 10 } : undefined}
-      whileInView={shouldReveal ? { opacity: 1, y: 0 } : undefined}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{
-        duration: 0.4,
-        ease: "easeOut",
-        delay: Math.min(index, 8) * 0.05,
-      }}
-      className="group border-b py-4"
-    >
+    <li className="group border-b py-4">
       <div className="grid gap-x-10 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="min-w-0">
@@ -215,6 +195,6 @@ export function NoteListItem({
           </div>
         </div>
       </div>
-    </motion.li>
+    </li>
   )
 }

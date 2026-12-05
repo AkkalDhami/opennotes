@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { DialogProvider } from "@/components/providers/dialog-provider"
 import { GlobalShortcutsProvider } from "@/components/providers/global-shortcuts"
 import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import type { Metadata } from "next"
 import { APP_NAME, SITE_URL } from "@/constants/app.constants"
 import {
@@ -116,6 +117,7 @@ export default function RootLayout({
           <AppearanceProvider>
             <GlobalShortcutsProvider>
               <Analytics />
+              <SpeedInsights />
               <DialogProvider />
               <Toaster />
               <SessionProvider>
