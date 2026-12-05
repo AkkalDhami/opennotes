@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { ContributionForm } from "@/components/contributions/contribution-form"
 import { SectionHeader } from "@/components/shared/section-header"
 import { Container } from "@/components/ui/container"
@@ -38,13 +39,7 @@ const PDF_TOOLS = [
   },
 ] as const
 
-export default async function page() {
-  const user = await getCurrentUser()
-
-  if (!user) {
-    redirect("/signin?next=/contribution")
-  }
-
+export default function page() {
   return (
     <Container className="space-y-6 px-4 pt-4 pb-6">
       <div className="space-y-2">
@@ -60,9 +55,21 @@ export default async function page() {
 
       <ContributionHeader />
 
-      <ContributionForm />
+      <Suspense fallback={null}>
+        <AuthorizedContributionForm />
+      </Suspense>
     </Container>
   )
+}
+
+async function AuthorizedContributionForm() {
+  const user = await getCurrentUser()
+
+  if (!user) {
+    redirect("/signin?next=/contribution")
+  }
+
+  return <ContributionForm />
 }
 
 export function ContributionHeader() {

@@ -145,11 +145,10 @@ async function CollectionResults({
             : "mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         }
       >
-        {items.map((collection, index) => (
+        {items.map((collection) => (
           <CollectionCard
             key={collection.id}
             c={collection}
-            index={index}
             href={buildCollectionSharePath(collection)}
             view={view}
             action={
@@ -167,7 +166,42 @@ async function CollectionResults({
   )
 }
 
-export default async function CollectionsPage({
+export default function CollectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SP>
+}) {
+  return (
+    <section className="space-y-6">
+      <div className="mb-6 space-y-2">
+        <Heading>
+          Study{" "}
+          <Highlight animate={false} color="var(--primary)" variant="outline">
+            Collections
+          </Highlight>
+        </Heading>
+        <SubHeading>
+          Find organized notes and study materials shared by the {APP_NAME}{" "}
+          community.
+        </SubHeading>
+      </div>
+
+      <Suspense
+        fallback={<Skeleton className="h-12 w-full max-w-2xl rounded-lg" />}
+      >
+        <CollectionSearch />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <CollectionsContent searchParams={searchParams} />
+      </Suspense>
+
+      <ContributorMedalShowcase minimal />
+    </section>
+  )
+}
+
+async function CollectionsContent({
   searchParams,
 }: {
   searchParams: Promise<SP>
@@ -191,23 +225,7 @@ export default async function CollectionsPage({
   )
 
   return (
-    <section className="space-y-6">
-      <div className="mb-6 space-y-2">
-        <Heading>
-          Study{" "}
-          <Highlight animate={false} color="var(--primary)" variant="outline">
-            Collections
-          </Highlight>
-        </Heading>
-        <SubHeading>
-          Find organized notes and study materials shared by the {APP_NAME}{" "}
-          community.
-        </SubHeading>
-      </div>
-
-      <Suspense>
-        <CollectionSearch />
-      </Suspense>
+    <>
       <div className="mt-6 space-y-4">
         <Suspense fallback={<Skeleton className="h-12 w-full rounded-lg" />}>
           <CollectionFiltersContent optionsPromise={optionsPromise} />
@@ -217,10 +235,10 @@ export default async function CollectionsPage({
             <CollectionResultCount collectionsPromise={collectionsPromise} />
           </Suspense>
           <div className="flex flex-wrap items-center gap-2">
-            <Suspense>
+            <Suspense fallback={null}>
               <CollectionSort />
             </Suspense>
-            <Suspense>
+            <Suspense fallback={null}>
               <CollectionViewSwitcher
                 views={["grid", "list"]}
                 value={view}
@@ -240,8 +258,6 @@ export default async function CollectionsPage({
           filtered={filtered}
         />
       </Suspense>
-
-      <ContributorMedalShowcase minimal />
-    </section>
+    </>
   )
 }

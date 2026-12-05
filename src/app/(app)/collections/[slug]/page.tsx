@@ -291,7 +291,7 @@ async function CollectionDetails({
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {children.map((child, index) => (
+              {children.map((child) => (
                 <CollectionCard
                   key={child.id}
                   c={{
@@ -304,7 +304,6 @@ async function CollectionDetails({
                     views: child.stats.viewCount,
                   }}
                   href={buildCollectionSharePath(child)}
-                  index={index}
                 />
               ))}
             </div>

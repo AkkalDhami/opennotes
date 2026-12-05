@@ -86,26 +86,26 @@ export function CollectionParentPicker<T extends PickerCollectionNode>({
 
   return (
     <div className={cn("rounded-lg border border-border", className)} id={id}>
-      {nodes.length > 3 && (
-        <div className="relative border-b border-border p-2">
+      {nodes.length > 0 && (
+        <div className="relative border-b border-border p-3">
           <HugeiconsIcon
             icon={Search01Icon}
             size={16}
             color="currentColor"
             strokeWidth={2}
-            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-6 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-8 pl-8 text-sm"
+            className="h-10 pl-9 text-sm"
           />
         </div>
       )}
 
-      <div className="max-h-56 scroll-fade-y scrollbar-none overflow-y-auto p-2">
+      <div className="max-h-64 scroll-fade-y scrollbar-none overflow-y-auto p-2">
         <button
           type="button"
           onClick={() => onChange(null)}

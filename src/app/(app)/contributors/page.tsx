@@ -16,6 +16,9 @@ import {
 import { Suspense } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
+import { Heading } from "@/components/ui/heading"
+import { SubHeading } from "@/components/ui/sub-heading"
+import { Highlight } from "@/components/ui/highlight"
 
 export const metadata: Metadata = {
   title: `Contributors`,
@@ -45,15 +48,16 @@ async function TopContributorsContent({
 async function ContributorsDirectory({
   statsPromise,
   topContributorsPromise,
-  params,
+  paramsPromise,
 }: {
   statsPromise: Promise<ContributorStats>
   topContributorsPromise: Promise<ContributorRanking[]>
-  params: ContributorSearchParams
+  paramsPromise: Promise<ContributorSearchParams>
 }) {
-  const [stats, currentUser] = await Promise.all([
+  const [stats, currentUser, params] = await Promise.all([
     statsPromise,
     getCurrentUser(),
+    paramsPromise,
   ])
 
   const hasAnyContributors = stats.totalContributors > 0
@@ -74,7 +78,7 @@ async function ContributorsDirectory({
         />
       </Suspense>
 
-      <Suspense fallback={<AllContributorsSectionFallback />}>
+      <Suspense fallback={<AllContributorsSectionFallback showControls />}>
         <AllContributorsSection
           searchParams={params}
           title="Contributor"
@@ -100,8 +104,18 @@ async function ContributorsStatsContent({
 function TopContributorsFallback() {
   return (
     <section className="space-y-6" aria-label="Loading top contributors">
-      <Skeleton className="h-9 w-64 max-w-full" />
-      <Skeleton className="h-5 w-full max-w-md" />
+      <div className="space-y-2">
+        <Heading id="top-contributors-heading">
+          Top{" "}
+          <Highlight animate={false} color="var(--primary)" variant="outline">
+            Contributors
+          </Highlight>
+        </Heading>
+        <SubHeading>
+          Celebrating the members who help make learning more accessible through
+          shared knowledge.
+        </SubHeading>
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
           <Skeleton key={index} className="h-52 w-full rounded-lg" />
@@ -125,15 +139,14 @@ function ContributorsDirectoryFallback() {
   return (
     <div className="space-y-10">
       <TopContributorsFallback />
-      <AllContributorsSectionFallback />
+      <AllContributorsSectionFallback showControls />
     </div>
   )
 }
 
-export default async function ContributorsPage({
+export default function ContributorsPage({
   searchParams,
 }: ContributorsPageProps) {
-  const params = await searchParams
   const statsPromise = getContributorStats()
   const topContributorsPromise = getContributorsRanking(5)
 
@@ -143,7 +156,7 @@ export default async function ContributorsPage({
         <ContributorsDirectory
           statsPromise={statsPromise}
           topContributorsPromise={topContributorsPromise}
-          params={params}
+          paramsPromise={searchParams}
         />
       </Suspense>
 

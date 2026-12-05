@@ -28,14 +28,7 @@ export interface NotesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-export default async function NotesDiscoveryPage({
-  searchParams,
-}: NotesPageProps) {
-  const resolvedSearchParams = await searchParams
-  const filters = parseNoteFilters(resolvedSearchParams)
-  const sort = resolveDefaultSort(filters)
-  const view = filters.view ?? "grid"
-
+export default function NotesDiscoveryPage({ searchParams }: NotesPageProps) {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
@@ -51,27 +44,45 @@ export default async function NotesDiscoveryPage({
         </SubHeading>
       </header>
 
-      <div className="">
+      <Suspense
+        fallback={
+          <div
+            aria-hidden="true"
+            className="h-14 w-full max-w-2xl animate-pulse rounded-lg border bg-muted/40"
+          />
+        }
+      >
         <NoteSearch />
-      </div>
+      </Suspense>
 
-      <div className="">
-        <Suspense fallback={null}>
-          <NoteFiltersSection />
-        </Suspense>
-      </div>
-
-      <div className="">
-        <Suspense
-          key={JSON.stringify(resolvedSearchParams)}
-          fallback={<NoteResultsSkeleton view={view} />}
-        >
-          <NoteResults filters={{ ...filters, sort }} view={view} />
-        </Suspense>
-      </div>
+      <Suspense fallback={null}>
+        <NotesDiscoveryResults searchParams={searchParams} />
+      </Suspense>
 
       <ContributorMedalShowcase minimal className="mt-4" />
     </div>
+  )
+}
+
+async function NotesDiscoveryResults({ searchParams }: NotesPageProps) {
+  const resolvedSearchParams = await searchParams
+  const filters = parseNoteFilters(resolvedSearchParams)
+  const sort = resolveDefaultSort(filters)
+  const view = filters.view ?? "grid"
+
+  return (
+    <>
+      <Suspense fallback={null}>
+        <NoteFiltersSection />
+      </Suspense>
+
+      <Suspense
+        key={JSON.stringify(resolvedSearchParams)}
+        fallback={<NoteResultsSkeleton view={view} />}
+      >
+        <NoteResults filters={{ ...filters, sort }} view={view} />
+      </Suspense>
+    </>
   )
 }
 
