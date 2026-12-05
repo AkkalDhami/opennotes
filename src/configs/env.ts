@@ -5,6 +5,7 @@ export const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string(),
 
   IMAGEKIT_PRIVATE_KEY: z.string(),
+  IMAGEKIT_PUBLIC_KEY: z.string().optional(),
 
   IMAGEKIT_ID: z.string(),
 
