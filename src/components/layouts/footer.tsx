@@ -77,7 +77,7 @@ export function Footer({
   }
 
   return (
-    <footer className="relative mt-4 overflow-hidden px-4 text-muted-foreground lg:px-8">
+    <footer className="relative mt-4 overflow-hidden px-4 text-muted-foreground lg:px-10">
       <div className="mx-auto max-w-6xl border-t pt-8 pb-6">
         <div className="grid gap-10 md:grid-cols-[1.5fr_2fr]">
           <div className="space-y-3">
