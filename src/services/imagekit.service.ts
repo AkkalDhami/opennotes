@@ -57,18 +57,17 @@ export const deleteFilesFromImageKit = async (
 }
 
 /**
- * Uploads a note PDF to ImageKit under an organized, per-user folder with
- * a safely generated file name. The original filename is never trusted as
- * a storage key.
+ * Uploads a note PDF under a readable username folder with a stable user ID
+ * suffix. The original filename is never trusted as a storage key.
  */
 export const uploadNotePdf = async (
   buffer: Buffer,
-  options: { userId: string; title: string }
+  options: { userId: string; username: string; title: string }
 ): Promise<ImageKitUploadResult> => {
   const safeName = `${slugify(options.title)}-${randomUUID()}.pdf`
 
   const result = await uploadToImageKit(buffer, {
-    folder: NOTES_IMAGEKIT_FOLDER(options.userId),
+    folder: NOTES_IMAGEKIT_FOLDER(options.username, options.userId),
     fileName: safeName,
   })
 
