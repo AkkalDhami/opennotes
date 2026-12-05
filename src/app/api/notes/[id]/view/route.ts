@@ -1,27 +1,23 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, eq, sql } from "drizzle-orm"
-
-import { db, notes } from "@/db"
 import { revalidatePath } from "next/cache"
 
+import { generateHashViewer } from "@/helpers/token.helper"
+import { recordNoteView } from "@/lib/analytics/note-engagement"
+import {
+  getTrackingVisitor,
+  setTrackingVisitorCookie,
+} from "@/lib/analytics/tracking-visitor"
+
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params
+    const visitor = getTrackingVisitor(request)
+    const result = await recordNoteView(id, generateHashViewer(visitor.id))
 
-    const [note] = await db
-      .update(notes)
-      .set({
-        viewCount: sql`${notes.viewCount} + 1`,
-      })
-      .where(and(eq(notes.id, id), eq(notes.status, "PUBLISHED")))
-      .returning({
-        slug: notes.slug,
-      })
-
-    if (!note) {
+    if (!result) {
       return NextResponse.json(
         {
           success: false,
@@ -31,12 +27,17 @@ export async function POST(
       )
     }
 
-    revalidatePath(`/notes/${note.slug}`)
+    if (result.isNewEvent) {
+      revalidatePath(`/notes/${result.slug}`)
+    }
 
-    return NextResponse.json({
-      success: true,
-      isNewView: true,
-    })
+    return setTrackingVisitorCookie(
+      NextResponse.json({
+        success: true,
+        isNewView: result.isNewEvent,
+      }),
+      visitor
+    )
   } catch (error) {
     console.error("Failed to record note view:", error)
 

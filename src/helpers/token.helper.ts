@@ -8,6 +8,13 @@ export function generateHashDownloader(value: string) {
     .digest("hex")
 }
 
+export function generateHashViewer(value: string) {
+  return crypto
+    .createHash("sha256")
+    .update(`${value}:${env.VIEWER_HASH_SECRET}`)
+    .digest("hex")
+}
+
 //? generate otp
 export function generateOTP(length: number = 6, ttlMinutes: number = 5) {
   const code = crypto

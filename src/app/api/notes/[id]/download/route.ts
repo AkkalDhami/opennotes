@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
+import { revalidatePath } from "next/cache"
 
 import { db, notes } from "@/db"
+import { generateHashDownloader } from "@/helpers/token.helper"
+import { recordNoteDownload } from "@/lib/analytics/note-engagement"
+import {
+  getTrackingVisitor,
+  setTrackingVisitorCookie,
+} from "@/lib/analytics/tracking-visitor"
 import {
   checkRateLimit,
   getClientIP,
@@ -48,6 +55,7 @@ export async function GET(
     }
 
     const { id } = await params
+    const visitor = getTrackingVisitor(request)
 
     const { searchParams } = new URL(request.url)
     const mode = (searchParams.get("mode") ?? "file") as DownloadMode
@@ -63,15 +71,13 @@ export async function GET(
     }
 
     const [note] = await db
-      .update(notes)
-      .set({
-        downloadCount: sql`${notes.downloadCount} + 1`,
-      })
-      .where(and(eq(notes.id, id), eq(notes.status, "PUBLISHED")))
-      .returning({
+      .select({
         slug: notes.slug,
         fileKey: notes.fileKey,
       })
+      .from(notes)
+      .where(and(eq(notes.id, id), eq(notes.status, "PUBLISHED")))
+      .limit(1)
 
     if (!note) {
       return NextResponse.json(
@@ -87,11 +93,28 @@ export async function GET(
 
     // Return the URL instead of downloading the file.
     if (mode === "url") {
-      return NextResponse.json({
-        success: true,
-        url: fileUrl,
-        fileName: `${note.slug}.pdf`,
-      })
+      const result = await recordNoteDownload(
+        id,
+        generateHashDownloader(visitor.id)
+      )
+
+      if (!result) {
+        return NextResponse.json(
+          { success: false, message: "Note not found." },
+          { status: 404 }
+        )
+      }
+
+      if (result.isNewEvent) revalidatePath(`/notes/${result.slug}`)
+
+      return setTrackingVisitorCookie(
+        NextResponse.json({
+          success: true,
+          url: fileUrl,
+          fileName: `${note.slug}.pdf`,
+        }),
+        visitor
+      )
     }
 
     // Fetch and stream the actual file.
@@ -109,19 +132,37 @@ export async function GET(
       )
     }
 
+    const result = await recordNoteDownload(
+      id,
+      generateHashDownloader(visitor.id)
+    )
+
+    if (!result) {
+      await response.body.cancel()
+      return NextResponse.json(
+        { success: false, message: "Note not found." },
+        { status: 404 }
+      )
+    }
+
+    if (result.isNewEvent) revalidatePath(`/notes/${result.slug}`)
+
     const contentType =
       response.headers.get("content-type") ?? "application/pdf"
 
     const fileName = `${note.slug}.pdf`
 
-    return new NextResponse(response.body, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Content-Disposition": `attachment; filename="${fileName}"`,
-        "Cache-Control": "private, no-store",
-      },
-    })
+    return setTrackingVisitorCookie(
+      new NextResponse(response.body, {
+        status: 200,
+        headers: {
+          "Content-Type": contentType,
+          "Content-Disposition": `attachment; filename="${fileName}"`,
+          "Cache-Control": "private, no-store",
+        },
+      }),
+      visitor
+    )
   } catch (error) {
     console.error("[GET /api/notes/[id]/download]", error)
 
