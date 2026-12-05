@@ -63,19 +63,27 @@ export function ActivityHeatmap({ notes }: ActivityHeatmapProps) {
             <span className="block text-muted-foreground">
               Total Contributions
             </span>
-            <strong className="text-foreground">{totalContributions}</strong>
+            <strong className="font-medium text-foreground">
+              {totalContributions}
+            </strong>
           </div>
           <div className="space-y-1">
             <span className="block text-muted-foreground">Active Days</span>
-            <strong className="text-foreground">{activeDays}</strong>
+            <strong className="font-medium text-foreground">
+              {activeDays}
+            </strong>
           </div>
           <div className="space-y-1">
             <span className="block text-muted-foreground">Current Streak</span>
-            <strong className="text-success">{currentStreak} days</strong>
+            <strong className="text-success font-medium">
+              {currentStreak} days
+            </strong>
           </div>
           <div className="space-y-1">
             <span className="block text-muted-foreground">Longest Streak</span>
-            <strong className="text-primary">{longestStreak} days</strong>
+            <strong className="font-medium text-primary">
+              {longestStreak} days
+            </strong>
           </div>
         </div>
       </div>
@@ -84,7 +92,7 @@ export function ActivityHeatmap({ notes }: ActivityHeatmapProps) {
         role="region"
         aria-label="Scrollable contribution calendar"
         tabIndex={0}
-        className="w-full min-w-0 overflow-x-auto overscroll-x-contain"
+        className="w-full min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
         <EChartsHeatmapChart
           data={heatmapData}
