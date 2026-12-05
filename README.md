@@ -33,6 +33,21 @@ Or:
 pnpm install
 ```
 
+## ImageKit uploads
+
+Configure `IMAGEKIT_PRIVATE_KEY` and `IMAGEKIT_PUBLIC_KEY` from your ImageKit
+account. The private key stays server-side; the public key is used only to
+authorize direct browser-to-ImageKit PDF uploads. PDF bytes are not sent through
+the Next.js API route, avoiding Vercel's request-body limit.
+
+## Local development
+
+Run `npm run dev` and `npm run dev:inngest` in separate terminals. When
+`INNGEST_DEV=1`, the app sends PDF-processing events to the local Inngest dev
+server at `localhost:8288`; note submissions cannot complete if it is stopped.
+For production, connect the deployed app to Inngest Cloud and do not set
+`INNGEST_DEV=1`.
+
 ## Local seed data
 
 Seed development records with `npm run db:seed`. To remove only records created

@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:inngest": "inngest dev --port 8288",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
