@@ -13,6 +13,7 @@ import {
 } from "@/components/contributors/all-contributors-section"
 import { Suspense } from "react"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
+import { ProductBento } from "@/components/landing/product-bento"
 
 export const metadata = createMetadata({
   title: DEFAULT_TITLE,
@@ -40,7 +41,6 @@ export default async function Page({ searchParams }: HomePageProps) {
       <ContributorsSection />
       <TopSubjectsSection view="list" />
       {/* <FeaturesSection /> */}
-      <ContributorMedalShowcase className="mx-4 mt-4" minimal align="start" />
       <Suspense fallback={<AllContributorsSectionFallback />}>
         <AllContributorsSection
           searchParams={params}
@@ -49,6 +49,8 @@ export default async function Page({ searchParams }: HomePageProps) {
           currentUser={currentUser}
         />
       </Suspense>
+      <ProductBento variant="bento" />
+      <ContributorMedalShowcase className="mx-4 mt-4" minimal align="start" />
     </Container>
   )
 }
