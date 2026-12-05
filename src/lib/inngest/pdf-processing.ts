@@ -16,32 +16,10 @@ export const processPdf = inngest.createFunction(
       fileKey: string
     }
 
-    const pdfBufferData = await step.run("download", async () =>
-      downloadFromStorage(fileKey)
-    )
-
-    // step.run serializes Buffer, convert back
-    let pdfBuffer: Buffer
-    if (
-      typeof pdfBufferData === "object" &&
-      pdfBufferData !== null &&
-      "type" in pdfBufferData &&
-      pdfBufferData.type === "Buffer" &&
-      "data" in pdfBufferData
-    ) {
-      pdfBuffer = Buffer.from(pdfBufferData.data)
-    } else if (pdfBufferData instanceof Uint8Array) {
-      pdfBuffer = Buffer.from(pdfBufferData)
-    } else if (pdfBufferData instanceof ArrayBuffer) {
-      pdfBuffer = Buffer.from(pdfBufferData)
-    } else {
-      throw new Error("Invalid pdf buffer format")
-    }
-
-    // Full PDF validation with pdf-lib (accurate page count, encryption check)
-    const validation = await step.run("validate-full", async () =>
-      validateUploadedPdfFull(pdfBuffer)
-    )
+    const validation = await step.run("download-and-validate", async () => {
+      const pdfBuffer = await downloadFromStorage(fileKey)
+      return validateUploadedPdfFull(pdfBuffer)
+    })
 
     if (!validation.success) {
       // Mark note as failed

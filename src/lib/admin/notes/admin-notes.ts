@@ -22,6 +22,7 @@ import {
   UnpublishNoteInput,
 } from "@/validations/admin-notes"
 import { requireAdmin } from "@/lib/auth/require-admin"
+import { syncContributorAchievements } from "@/lib/contributors/sync"
 import { lockNoteForStorageTransitionTx } from "@/lib/user/storage"
 
 export interface ActionResult {
@@ -128,6 +129,7 @@ export async function publishAdminNote(
       })
       .where(eq(notes.id, noteId))
     await logModeration(noteId, admin.id, "PUBLISH", null)
+    await syncContributorAchievements(note.contributorId)
 
     revalidatePath("/admin/notes")
     revalidatePath("/profile", "layout")
@@ -149,6 +151,7 @@ export async function rejectAdminNote(
       .set({ status: "REJECTED", updatedAt: new Date() })
       .where(eq(notes.id, noteId))
     await logModeration(noteId, admin.id, "REJECT", reason)
+    await syncContributorAchievements(note.contributorId)
 
     revalidatePath("/admin/notes")
   })
@@ -168,6 +171,7 @@ export async function removeAdminNote(
       .set({ status: "REMOVED", updatedAt: new Date() })
       .where(eq(notes.id, noteId))
     await logModeration(noteId, admin.id, "REMOVE", reason ?? null)
+    await syncContributorAchievements(note.contributorId)
 
     revalidatePath("/admin/notes")
     revalidatePath("/profile", "layout")
@@ -183,7 +187,13 @@ export async function restoreAdminNote(
     const admin = await requireAdmin()
 
     // Restoring returns the note to review rather than silently republishing it.
-    await returnNoteToPendingReview(noteId, admin.id, "restore", null)
+    const note = await returnNoteToPendingReview(
+      noteId,
+      admin.id,
+      "restore",
+      null
+    )
+    await syncContributorAchievements(note.contributorId)
 
     revalidatePath("/admin/notes")
     revalidatePath("/profile", "layout")
@@ -202,6 +212,7 @@ export async function unpublishAdminNote(
       "unpublish",
       reason ?? null
     )
+    await syncContributorAchievements(note.contributorId)
 
     revalidatePath("/admin/notes")
     revalidatePath("/profile", "layout")

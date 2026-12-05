@@ -35,9 +35,12 @@ import type {
 } from "@/types/contributor"
 
 import { getContributorRank } from "./get-contributor-rank"
+import { syncContributorAchievements } from "./sync"
 
 /** Slugs of badges the user currently holds — used to render earned vs. locked. */
 export async function getEarnedBadgeSlugs(userId: string): Promise<string[]> {
+  await syncContributorAchievements(userId)
+
   const rows = await db
     .select({ slug: badges.slug })
     .from(userBadges)
@@ -259,6 +262,8 @@ export const getContributorInsights = cache(
     collectionsCount: number
     earnedBadgeSlugs: string[]
   }> => {
+    await syncContributorAchievements(userId)
+
     const year = new Date().getFullYear()
     const start = new Date(Date.UTC(year, 0, 1))
     const end = new Date(Date.UTC(year + 1, 0, 1))
