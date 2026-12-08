@@ -138,6 +138,7 @@ export function Navbar() {
               render={
                 <button
                   aria-label="Menu"
+                  role="button"
                   className="text-muted-foreground hover:text-foreground sm:hidden"
                 >
                   <HugeiconsIcon

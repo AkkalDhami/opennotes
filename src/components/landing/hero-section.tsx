@@ -1,11 +1,5 @@
 "use client"
 
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type Variants,
-} from "motion/react"
 import { Suspense, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { BookOpen02Icon, Upload01Icon } from "@hugeicons/core-free-icons"
@@ -18,13 +12,12 @@ import Link from "next/link"
 import { Route } from "next"
 import { Highlight } from "@/components/ui/highlight"
 import { Eclipse } from "@/components/ui/eclipse"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
 interface HeroSectionProps {
   className?: string
   variant?: "default" | "eclipse" | "horizon"
 }
-
-const EASE = [0.16, 1, 0.3, 1] as const
 
 type HeroWord = {
   text: string
@@ -53,41 +46,6 @@ export function HeroSection({
   className,
   variant = "default",
 }: HeroSectionProps) {
-  const reduce = useReducedMotion()
-
-  const container: Variants = {
-    hidden: {},
-    show: {
-      transition: { staggerChildren: reduce ? 0 : 0.1 },
-    },
-  }
-
-  const item: Variants = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 8 },
-    show: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: reduce ? 0.15 : 0.45, ease: EASE },
-    },
-  }
-
-  const heading: Variants = {
-    hidden: {},
-    show: { transition: { staggerChildren: reduce ? 0 : 0.045 } },
-  }
-
-  const word: Variants = {
-    hidden: reduce
-      ? { opacity: 0 }
-      : { opacity: 0, y: "0.25em", filter: "blur(6px)" },
-    show: {
-      opacity: 1,
-      y: 0,
-      filter: "blur(0px)",
-      transition: { duration: reduce ? 0.15 : 0.5, ease: EASE },
-    },
-  }
-
   if (variant === "eclipse") {
     return (
       <Eclipse canvasClassName="mt-[11rem]">
@@ -98,15 +56,9 @@ export function HeroSection({
             className
           )}
         >
-          <motion.div
-            initial="hidden"
-            animate="show"
-            variants={container}
-            className="relative mx-auto flex max-w-4xl flex-col items-center space-y-6 text-center"
-          >
-            <motion.h1
+          <div className="relative mx-auto flex max-w-4xl flex-col items-center space-y-6 text-center">
+            <h1
               id="hero-title"
-              variants={heading}
               className="font-heading text-[clamp(1.75rem,7vw,4.5rem)] leading-[1.15] font-normal tracking-tight"
             >
               {heroLines.map((line, lineIdx) => (
@@ -115,44 +67,36 @@ export function HeroSection({
                   className="flex flex-nowrap items-baseline justify-center gap-x-[0.25em] whitespace-nowrap"
                 >
                   {line.map((w, idx) => (
-                    <motion.span
-                      key={idx}
-                      variants={word}
-                      className="inline-block"
-                    >
+                    <span key={idx} className="inline-block">
                       {w.highlight ? (
                         <>
-                          <Highlight variant="solid">{w.text}</Highlight>
+                          <Highlight animate={false} variant="solid">
+                            {w.text}
+                          </Highlight>
                           {w.suffix}
                         </>
                       ) : (
                         w.text
                       )}
-                    </motion.span>
+                    </span>
                   ))}
                 </span>
               ))}
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              variants={item}
-              className="mx-auto max-w-150 text-base leading-relaxed text-muted-foreground sm:max-w-170 sm:text-lg"
-            >
+            <p className="mx-auto max-w-150 text-base leading-relaxed text-muted-foreground sm:max-w-170 sm:text-lg">
               Free notes and study materials from students and educators. Browse
               by subject, or publish your own and build your contributor
               profile.
-            </motion.p>
+            </p>
 
-            <motion.div variants={item} className="w-full max-w-2xl">
+            <div className="w-full max-w-2xl">
               <Suspense fallback={<div className="h-14" />}>
                 <HeroSearch placeholder="Search notes, subjects, or contributors" />
               </Suspense>
-            </motion.div>
+            </div>
 
-            <motion.div
-              variants={item}
-              className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4"
-            >
+            <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
               <Link
                 href={"/notes" as Route}
                 className={cn(
@@ -182,12 +126,12 @@ export function HeroSection({
                 />
                 Share Your Notes
               </Link>
-            </motion.div>
+            </div>
 
-            <motion.p variants={item} className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Free to browse. No sign-up. No paywalls.
-            </motion.p>
-          </motion.div>
+            </p>
+          </div>
         </Section>
       </Eclipse>
     )
@@ -201,15 +145,9 @@ export function HeroSection({
         className
       )}
     >
-      <motion.div
-        initial="hidden"
-        animate="show"
-        variants={container}
-        className="relative mx-auto flex max-w-4xl flex-col items-center space-y-6 text-center"
-      >
-        <motion.h1
+      <div className="relative mx-auto flex max-w-4xl flex-col items-center space-y-6 text-center">
+        <h1
           id="hero-title"
-          variants={heading}
           className="font-heading text-[clamp(1.75rem,7vw,4.5rem)] leading-[1.15] font-normal tracking-tight"
         >
           {heroLines.map((line, lineIdx) => (
@@ -218,10 +156,12 @@ export function HeroSection({
               className="flex flex-nowrap items-baseline justify-center gap-x-[0.25em] whitespace-nowrap"
             >
               {line.map((w, idx) => (
-                <motion.span key={idx} variants={word} className="inline-block">
+                <span key={idx} className="inline-block">
                   {w.highlight ? (
                     <>
-                      <Highlight variant="solid">{w.text}</Highlight>
+                      <Highlight variant="solid" animate={false}>
+                        {w.text}
+                      </Highlight>
                       {w.suffix}
                     </>
                   ) : w.fly ? (
@@ -229,30 +169,24 @@ export function HeroSection({
                   ) : (
                     w.text
                   )}
-                </motion.span>
+                </span>
               ))}
             </span>
           ))}
-        </motion.h1>
+        </h1>
 
-        <motion.p
-          variants={item}
-          className="mx-auto max-w-150 text-base leading-relaxed text-muted-foreground sm:max-w-170 sm:text-lg"
-        >
+        <p className="mx-auto max-w-150 text-base leading-relaxed text-muted-foreground sm:max-w-170 sm:text-lg">
           Free notes and study materials from students and educators. Browse by
           subject, or publish your own and build your contributor profile.
-        </motion.p>
+        </p>
 
-        <motion.div variants={item} className="w-full max-w-2xl">
+        <div className="w-full max-w-2xl">
           <Suspense fallback={<div className="h-14" />}>
             <HeroSearch placeholder="Search notes, subjects, or contributors" />
           </Suspense>
-        </motion.div>
+        </div>
 
-        <motion.div
-          variants={item}
-          className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4"
-        >
+        <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
           <Link
             href={"/notes" as Route}
             className={cn(
@@ -274,12 +208,12 @@ export function HeroSection({
             <HugeiconsIcon icon={Upload01Icon} size={18} aria-hidden="true" />
             Share Your Notes
           </Link>
-        </motion.div>
+        </div>
 
-        <motion.p variants={item} className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Free to browse. No sign-up. No paywalls.
-        </motion.p>
-      </motion.div>
+        </p>
+      </div>
     </Section>
   )
 }
@@ -322,7 +256,6 @@ function NotePage({ delay = 0 }: { delay?: number }) {
   return (
     <motion.span
       className="absolute top-0 left-1/2 block h-6 w-4.5 -translate-x-1/2 -translate-y-1/2"
-      initial={{ opacity: 0 }}
       animate={{
         x: FLIGHT.map((f) => f.x),
         y: FLIGHT.map((f) => f.y),

@@ -47,7 +47,7 @@ export function UserMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label="user-profile">
         <UserAvatar avatarUrl={user.avatar ?? ""} name={user?.name ?? ""} />
       </DropdownMenuTrigger>
       <DropdownMenuContent className={"w-64"}>

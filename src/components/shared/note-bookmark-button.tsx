@@ -4,7 +4,7 @@ import { addBookmark, removeBookmark } from "@/lib/user/bookmarks"
 import { cn } from "@/lib/utils"
 import { LikeButton } from "@/components/ui/like-button"
 import { useState, useTransition } from "react"
-import { toast } from "react-hot-toast"
+import toast from "react-hot-toast"
 
 interface BookmarkButtonProps {
   noteId: string
@@ -46,9 +46,6 @@ export function NoteBookmarkButton({
 
       // Keep UI synchronized with server
       setBookmarked(result.bookmarked ?? false)
-
-      // Success toast
-      toast.success(nextState ? "Note saved" : "Note removed from saved")
     })
   }
 
