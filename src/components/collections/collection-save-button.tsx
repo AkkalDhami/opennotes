@@ -44,7 +44,6 @@ export function CollectionSaveButton({
       // Synchronize with server result
       setSaved(res.saved)
       router.refresh()
-      toast.success(res.saved ? "Collection saved" : "Collection removed from saved")
     })
   }
 
