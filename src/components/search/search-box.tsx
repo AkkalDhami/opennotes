@@ -33,6 +33,7 @@ import {
   Shield01Icon,
   Upload01Icon,
   UserCircleIcon,
+  UserCog,
   UserGroup03Icon,
   UserGroupIcon,
   UserIcon,
@@ -66,6 +67,7 @@ import { getEducationNames, getSubjectName } from "@/utils/get-edu-name"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ADMIN_USERNAME } from "@/constants/app.constants"
 
 // Extend next-auth session type to include username
 declare module "next-auth" {
@@ -554,6 +556,97 @@ export function SearchBoxProvider({
               </CommandGroup>
             )}
 
+            <CommandGroup heading="Creator">
+              <CommandItem
+                key={ADMIN_USERNAME}
+                value={`link:${ADMIN_USERNAME}`}
+                keywords={[ADMIN_USERNAME, "dhami akkal", "admin", "creator"]}
+                onSelect={() => navigate(`/contributors/${ADMIN_USERNAME}`)}
+                className="gap-3"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <HugeiconsIcon
+                    icon={UserCog}
+                    size={17}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="truncate">Admin Profile</span>
+                <CommandShortcut className="tracking-normal">
+                  Admin
+                </CommandShortcut>
+              </CommandItem>
+              <CommandItem
+                value="creator:info"
+                keywords={[
+                  "creator",
+                  "about",
+                  "portfolio",
+                  "developer",
+                  CREATOR_NAME,
+                ]}
+                onSelect={() => openExternalLink(CREATOR_URL)}
+                className="gap-3"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <HugeiconsIcon
+                    icon={UserCircleIcon}
+                    size={17}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">
+                    About {CREATOR_NAME}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    Creator and developer of OpenNotes
+                  </span>
+                </span>
+                <CommandShortcut className="tracking-normal">
+                  Portfolio
+                </CommandShortcut>
+              </CommandItem>
+
+              <CommandItem
+                value="creator:github-repo"
+                keywords={[
+                  "github",
+                  "repository",
+                  "repo",
+                  "source code",
+                  "open source",
+                  "contribute",
+                ]}
+                onSelect={() => openExternalLink(OPENNOTES_GITHUB_URL)}
+                className="gap-3"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <HugeiconsIcon
+                    icon={GithubIcon}
+                    size={17}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">
+                    OpenNotes GitHub Repository
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    Source code, issues, and contributions
+                  </span>
+                </span>
+                <CommandShortcut className="tracking-normal">
+                  GitHub
+                </CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+
+            <CommandSeparator />
+
             <CommandGroup heading="Quick links">
               {links.map(({ href, label, icon }) => (
                 <CommandItem
@@ -805,77 +898,6 @@ export function SearchBoxProvider({
                       : "Help another learner find what they need."}
                   </span>
                 </span>
-              </CommandItem>
-            </CommandGroup>
-
-            <CommandSeparator />
-
-            <CommandGroup heading="Creator">
-              <CommandItem
-                value="creator:info"
-                keywords={[
-                  "creator",
-                  "about",
-                  "portfolio",
-                  "developer",
-                  CREATOR_NAME,
-                ]}
-                onSelect={() => openExternalLink(CREATOR_URL)}
-                className="gap-3"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  <HugeiconsIcon
-                    icon={UserCircleIcon}
-                    size={17}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">
-                    About {CREATOR_NAME}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    Creator and developer of OpenNotes
-                  </span>
-                </span>
-                <CommandShortcut className="tracking-normal">
-                  Portfolio
-                </CommandShortcut>
-              </CommandItem>
-
-              <CommandItem
-                value="creator:github-repo"
-                keywords={[
-                  "github",
-                  "repository",
-                  "repo",
-                  "source code",
-                  "open source",
-                  "contribute",
-                ]}
-                onSelect={() => openExternalLink(OPENNOTES_GITHUB_URL)}
-                className="gap-3"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  <HugeiconsIcon
-                    icon={GithubIcon}
-                    size={17}
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">
-                    OpenNotes GitHub Repository
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    Source code, issues, and contributions
-                  </span>
-                </span>
-                <CommandShortcut className="tracking-normal">
-                  GitHub
-                </CommandShortcut>
               </CommandItem>
             </CommandGroup>
 
