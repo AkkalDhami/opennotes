@@ -18,10 +18,10 @@ interface ContributorSocialLinksProps {
 }
 
 const PLATFORM_LABEL: Record<SocialPlatform, string> = {
-  WEBSITE: "Website",
+  WEBSITE: "Portfolio",
   GITHUB: "GitHub",
   LINKEDIN: "LinkedIn",
-  X: "X",
+  X: "X(Twitter)",
   FACEBOOK: "Facebook",
   INSTAGRAM: "Instagram",
   YOUTUBE: "YouTube",
