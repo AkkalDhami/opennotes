@@ -79,23 +79,22 @@ export function SessionCard({
           </span>
         </div>
       </div>
-      {!session.isCurrent && (
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="self-start sm:self-center"
-          onClick={() =>
-            onRequestLogout({
-              kind: "session",
-              sessionId: session.sessionId,
-              deviceLabel: session.device,
-            })
-          }
-        >
-          Log out
-        </Button>
-      )}
+      {/* {!session.isCurrent && ( */}
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        className="self-start sm:self-center"
+        onClick={() =>
+          onRequestLogout({
+            kind: "session",
+            sessionId: session.sessionId,
+            deviceLabel: session.device,
+          })
+        }
+      >
+        Log out
+      </Button>
     </div>
   )
 }

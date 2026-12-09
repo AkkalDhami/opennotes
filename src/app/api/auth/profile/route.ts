@@ -8,6 +8,7 @@ import { UpdateProfileSchema } from "@/validations/auth"
 import { uploadToImageKit } from "@/services/imagekit.service"
 import { randomUUID } from "node:crypto"
 import imagekitClient from "@/configs/imagekit"
+import redis from "@/configs/redis"
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
@@ -88,6 +89,9 @@ export async function PATCH(request: NextRequest) {
         .update(users)
         .set({ avatarUrl: url, avatarId: fileId })
         .where(eq(users.id, user.id))
+
+      // Update the user cache
+      await redis.set(`user:${user.id}`, JSON.stringify(user))
 
       if (user.avatarId) {
         try {
