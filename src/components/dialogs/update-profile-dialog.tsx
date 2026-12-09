@@ -282,6 +282,7 @@ export function UpdateProfileDialog() {
                     <Input
                       {...field}
                       id="name"
+                      disabled={loading}
                       aria-invalid={fieldState.invalid}
                       placeholder="Your name"
                       autoFocus
@@ -303,6 +304,7 @@ export function UpdateProfileDialog() {
                       <InputGroupInput
                         {...field}
                         id="username"
+                        disabled={loading}
                         aria-invalid={fieldState.invalid}
                         placeholder="Your username"
                         autoComplete="off"

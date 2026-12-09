@@ -51,12 +51,12 @@ export function ContributorAbout({ contributor }: ContributorAboutProps) {
       icon: GraduationCapIcon,
     },
     {
-      label: "Role",
+      label: "Designation",
       value: contributor.designation,
       icon: Briefcase01Icon,
     },
     {
-      label: "Website",
+      label: "Portfolio",
       value: website ? getWebsiteHostname(website.url) : null,
       href: website?.url,
       icon: Globe02Icon,

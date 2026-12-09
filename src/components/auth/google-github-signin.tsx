@@ -110,7 +110,7 @@ function SigninContent() {
         </div>
 
         <p className="text-muted-foreground">
-          We never see your password. Sign-in is handled by Google or GitHub.
+          We never see your password. Signin is handled by Google or GitHub.
         </p>
 
         <p className="leading-5 text-muted-foreground">
