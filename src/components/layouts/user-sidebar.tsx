@@ -49,7 +49,6 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { formatFileSize } from "@/lib/notes/format"
-import { CommandMenu } from "@/components/search/search-box"
 
 export interface SidebarStorageUsage {
   usedBytes: number
@@ -232,9 +231,6 @@ export function UserSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className="no-scrollbar scroll-fade-y scrollbar-none gap-1 py-5">
-        <SidebarMenu className="px-2">
-          <CommandMenu />
-        </SidebarMenu>
         <NavMain items={navItems} />
         <ParsedProfileCta pathname={pathname} />
       </SidebarContent>
