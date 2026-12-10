@@ -572,7 +572,12 @@ export function SearchBoxProvider({
                     aria-hidden="true"
                   />
                 </span>
-                <span className="truncate">Admin Profile</span>
+                <span className="min-w-0 flex-1">
+                  <span className="truncate">Admin Profile</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    View the profile of the OpenNotes admin and creator
+                  </span>
+                </span>
                 <CommandShortcut className="tracking-normal">
                   Admin
                 </CommandShortcut>
