@@ -1,10 +1,22 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Download01Icon, LinkSquare01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { PublicNote } from "@/types/note"
+
+function isNewViewResponse(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "success" in value &&
+    value.success === true &&
+    "isNewView" in value &&
+    value.isNewView === true
+  )
+}
 
 interface NotePdfViewerProps {
   note: PublicNote
@@ -13,19 +25,32 @@ interface NotePdfViewerProps {
 
 export function NotePdfViewer({ note, fileUrl }: NotePdfViewerProps) {
   const hasTrackedView = useRef(false)
+  const router = useRouter()
 
   useEffect(() => {
     if (hasTrackedView.current) return
 
     hasTrackedView.current = true
 
-    fetch(`/api/notes/${note.id}/view`, {
+    void fetch(`/api/notes/${note.id}/view`, {
       method: "POST",
-    }).catch((error) => {
-      hasTrackedView.current = false
-      console.error("Failed to track note view:", error)
     })
-  }, [note.id])
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error("Unable to record note view.")
+        }
+
+        const result: unknown = await response.json()
+
+        if (isNewViewResponse(result)) {
+          router.refresh()
+        }
+      })
+      .catch((error) => {
+        hasTrackedView.current = false
+        console.error("Failed to track note view:", error)
+      })
+  }, [note.id, router])
 
   return (
     <div id="viewer" className="scroll-mt-20">

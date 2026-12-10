@@ -162,7 +162,7 @@ export function NoteCard({
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             {formatNoteMeta([
               `${formatCompactNumber(note.downloadCount)} ${note.downloadCount > 1 ? "downloads" : "download"}`,
-              `${formatCompactNumber(note.viewCount)} ${note.viewCount > 1 ? "views" : "view"}`,
+              `${formatCompactNumber(note.viewCount)} ${note.viewCount === 1 ? "view" : "views"}`,
               `${formatFileSize(note.fileSizeBytes ?? 0)}`,
               `${formatCompactNumber(note.pageCount ?? 0)} ${note.pageCount === 1 ? "page" : "pages"}`,
             ])}
