@@ -332,10 +332,10 @@ export const FONT_FAMILY_STACKS: Record<FontFamily, string> = {
   mono: `ui-monospace, "SF Mono", "Cascadia Code", monospace`,
   "instrument-sans": `var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif`,
   "instrument-serif": `var(--font-instrument-serif), ui-serif, Georgia, serif`,
-  "google-sans":
-    "var(--font-google-sans), ui-sans-serif, system-ui, sans-serif",
-  "google-sans-flex":
-    "var(--font-google-sans-flex), ui-sans-serif, system-ui, sans-serif",
+  // "google-sans":
+  //   "var(--font-google-sans), ui-sans-serif, system-ui, sans-serif",
+  // "google-sans-flex":
+  //   "var(--font-google-sans-flex), ui-sans-serif, system-ui, sans-serif",
   "roboto-serif": "var(--font-roboto-serif), ui-serif, Georgia, serif",
   cinzel: "var(--font-cinzel), ui-serif, Georgia, serif",
   spectral: "var(--font-spectral), ui-serif, Georgia, serif",
