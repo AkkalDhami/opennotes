@@ -184,7 +184,7 @@ export default async function NoteDetailPage({ params }: NoteDetailPageProps) {
             <Stat
               icon={ViewIcon}
               label={note.viewCount === 1 ? "view" : "views"}
-              value={formatCompactNumber(note.viewCount) ?? 0}
+              value={formatCompactNumber(note.viewCount)}
             />
 
             <Stat

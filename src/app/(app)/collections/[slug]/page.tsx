@@ -389,18 +389,18 @@ export default async function page({
         />
       </Suspense>
 
-      <div className="flex items-start gap-4 sm:items-center">
-        <div className="min-w-0 flex-1 space-y-2">
-          <Heading as="h1">{collection.name}</Heading>
+      <div className="space-y-2">
+        <Heading as="h1">{collection.name}</Heading>
+        <div className="space-y-0">
+          {collection.description && (
+            <p className="max-w-2xl text-muted-foreground">
+              {collection.description}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             Updated {formatRelativeTime(new Date(collection.updatedAt))}
           </p>
         </div>
-        {collection.description && (
-          <p className="max-w-2xl text-muted-foreground">
-            {collection.description}
-          </p>
-        )}
       </div>
 
       <Suspense fallback={<Skeleton className="h-12 w-64 max-w-full" />}>

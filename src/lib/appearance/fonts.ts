@@ -30,8 +30,6 @@ import {
   Instrument_Serif,
   Instrument_Sans,
   Alex_Brush,
-  Google_Sans,
-  Google_Sans_Flex,
   Roboto_Serif,
   Cinzel,
   IBM_Plex_Serif,
@@ -50,12 +48,12 @@ const satoshi = localFont({
   display: "swap",
 })
 
-const googleSans = Google_Sans({
-  subsets: ["latin"],
-  variable: "--font-google-sans",
-  display: "swap",
-  adjustFontFallback: false,
-})
+// const googleSans = Google_Sans({
+//   subsets: ["latin"],
+//   variable: "--font-google-sans",
+//   display: "swap",
+//   adjustFontFallback: false,
+// })
 const literata = Literata({
   subsets: ["latin"],
   variable: "--font-literata",
@@ -69,12 +67,12 @@ const nunito = Nunito({
   adjustFontFallback: false,
 })
 
-const googleSansFlex = Google_Sans_Flex({
-  subsets: ["latin"],
-  variable: "--font-google-sans-flex",
-  display: "swap",
-  adjustFontFallback: false,
-})
+// const googleSansFlex = Google_Sans_Flex({
+//   subsets: ["latin"],
+//   variable: "--font-google-sans-flex",
+//   display: "swap",
+//   adjustFontFallback: false,
+// })
 const robotoSerif = Roboto_Serif({
   subsets: ["latin"],
   variable: "--font-roboto-serif",
@@ -289,8 +287,8 @@ export const FONT_VARIABLES = [
   ibmPlexMono.variable,
   instrumentSans.variable,
   instrumentSerif.variable,
-  googleSans.variable,
-  googleSansFlex.variable,
+  // googleSans.variable,
+  // googleSansFlex.variable,
   ibmPlexSerif.variable,
   robotoSerif.variable,
   spectral.variable,
