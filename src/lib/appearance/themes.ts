@@ -218,27 +218,6 @@ export const THEME_SEEDS: ThemeSeed[] = [
     },
   },
   {
-    id: "paper",
-    name: "Paper",
-    description: "Paper & dark",
-    neutralHue: 0,
-    neutralSat: 0,
-    primaryHue: 0,
-    primarySat: 0,
-    accentHue: 80,
-    accentSat: 100,
-    overrides: {
-      dark: {
-        ...primaryOverrides("#005ae9", "#ffffff"),
-        chart1: "#005ae9",
-      },
-      light: {
-        ...primaryOverrides("#005ae9", "#ffffff"),
-        chart1: "#005ae9",
-      },
-    },
-  },
-  {
     id: "claude",
     name: "Claude",
     description: "Claude, theme for claude users",
@@ -277,6 +256,27 @@ export const THEME_SEEDS: ThemeSeed[] = [
       light: {
         ...primaryOverrides("#ff5b1e", "#ffffff"),
         chart1: "#ff5b1e",
+      },
+    },
+  },
+  {
+    id: "paper",
+    name: "Paper",
+    description: "Paper & dark",
+    neutralHue: 0,
+    neutralSat: 0,
+    primaryHue: 0,
+    primarySat: 0,
+    accentHue: 80,
+    accentSat: 100,
+    overrides: {
+      dark: {
+        ...primaryOverrides("#005ae9", "#ffffff"),
+        chart1: "#005ae9",
+      },
+      light: {
+        ...primaryOverrides("#005ae9", "#ffffff"),
+        chart1: "#005ae9",
       },
     },
   },
