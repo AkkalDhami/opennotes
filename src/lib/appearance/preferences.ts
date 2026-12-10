@@ -38,8 +38,8 @@ export type FontFamily =
   | "serif"
   | "mono"
   | "instrument-sans"
-  | "google-sans"
-  | "google-sans-flex"
+  // | "google-sans"
+  // | "google-sans-flex"
   | "instrument-serif"
   | "satoshi"
   | "roboto-serif"
@@ -123,10 +123,8 @@ export const FONT_LABELS: Record<FontFamily, string> = {
   "ibm-plex-mono": "IBM Plex Mono",
   serif: "Serif",
   mono: "Monospace",
-  "google-sans": "Google Sans",
   satoshi: "Satoshi",
   literata: "Literata",
-  "google-sans-flex": "Google Sans Flex",
   "ibm-plex-serif": "IBM Plex Serif",
   "roboto-serif": "Roboto Serif",
   cinzel: "Cinzel",
@@ -159,8 +157,8 @@ export const FONT_CATEGORIES: Record<FontCategory, FontFamily[]> = {
     "geist",
     "inter",
     "manrope",
-    "google-sans",
-    "google-sans-flex",
+    // "google-sans",
+    // "google-sans-flex",
     "plus-jakarta-sans",
     "space-grotesk",
     "figtree",
@@ -176,11 +174,11 @@ export const FONT_CATEGORIES: Record<FontCategory, FontFamily[]> = {
     "satoshi",
     "figtree",
     "outfit",
-    "google-sans",
+    // "google-sans",
+    // "google-sans-flex",
     "manrope",
     "nunito",
     "instrument-sans",
-    "google-sans-flex",
     "dm-sans",
     "source-sans",
     "public-sans",
