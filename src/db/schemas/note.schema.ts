@@ -77,7 +77,7 @@ export const notes = pgTable(
       .default("PROCESSING"),
 
     status: noteStatusEnum("status").notNull().default("PENDING_REVIEW"),
-    // Keep counters for fast reads; per-visitor events provide deduplication.
+    // Keep counters for fast reads; Redis deduplicates visitors for 24 hours.
     downloadCount: integer("download_count").notNull().default(0),
     viewCount: integer("view_count").notNull().default(0),
     rejectionReason: text("rejection_reason"),

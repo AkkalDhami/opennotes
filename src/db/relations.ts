@@ -2,7 +2,6 @@ import { relations } from "drizzle-orm/_relations"
 import { users } from "./schemas/user.schema"
 import { noteModerationEvents, notes } from "./schemas/note.schema"
 import { bookmarks } from "./schemas/bookmark.schema"
-import { downloads } from "./schemas/download.schema"
 import { reports } from "./schemas/report.schema"
 import {
   contributorScoreEvents,
@@ -11,7 +10,6 @@ import {
 import { badges, userBadges } from "./schemas/badge.schema"
 import { collectionNotes, collections } from "./schemas/collection.schema"
 import { contributorProfiles } from "./schemas/contributor-profile.schema"
-import { views } from "./schemas/view.schema"
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   notes: many(notes),
@@ -45,10 +43,6 @@ export const notesRelations = relations(notes, ({ one, many }) => ({
     references: [users.id],
   }),
 
-  downloads: many(downloads),
-
-  views: many(views),
-
   bookmarks: many(bookmarks),
 
   reports: many(reports),
@@ -58,20 +52,6 @@ export const notesRelations = relations(notes, ({ one, many }) => ({
   collections: many(collectionNotes),
 
   noteModerationEvents: many(noteModerationEvents),
-}))
-
-export const downloadsRelations = relations(downloads, ({ one }) => ({
-  note: one(notes, {
-    fields: [downloads.noteId],
-    references: [notes.id],
-  }),
-}))
-
-export const viewsRelations = relations(views, ({ one }) => ({
-  note: one(notes, {
-    fields: [views.noteId],
-    references: [notes.id],
-  }),
 }))
 
 export const bookmarksRelations = relations(bookmarks, ({ one }) => ({
