@@ -35,24 +35,46 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { deleteDraftContribution } from "@/lib/user/submit-contribution"
+import {
+  deleteDraftContribution,
+  submitDraftContribution,
+} from "@/lib/user/submit-contribution"
 import { ContributionListItem } from "@/types/contribution"
 import { Route } from "next"
 
 interface ContributionActionsMenuProps {
   contribution: ContributionListItem
-  onViewDetails: (contribution: ContributionListItem) => void
-  onSubmitDraft: (contribution: ContributionListItem) => void
+  showDetails?: boolean
 }
 
 export function ContributionActionsMenu({
   contribution,
-  onViewDetails,
-  onSubmitDraft,
+  showDetails = true,
 }: ContributionActionsMenuProps) {
   const router = useRouter()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  async function handleSubmitDraft() {
+    if (isSubmitting) return
+    setIsSubmitting(true)
+
+    try {
+      const result = await submitDraftContribution(contribution.id)
+      if (!result.success) {
+        toast.error(result.error)
+        return
+      }
+
+      toast.success(result.message)
+      router.refresh()
+    } catch {
+      toast.error("Unable to submit this note. Please try again.")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   async function handleDeleteDraft() {
     if (isDeleting) return
@@ -92,16 +114,23 @@ export function ContributionActionsMenu({
         }
       ></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-55">
-        <DropdownMenuItem onClick={() => onViewDetails(contribution)}>
-          <HugeiconsIcon
-            icon={Link04Icon}
-            size={16}
-            color="currentColor"
-            strokeWidth={2}
-            className="mr-2 size-4"
+        {showDetails ? (
+          <DropdownMenuItem
+            nativeButton={false}
+            render={
+              <Link href={`/profile/notes/${contribution.id}` as Route}>
+                <HugeiconsIcon
+                  icon={Link04Icon}
+                  size={16}
+                  color="currentColor"
+                  strokeWidth={2}
+                  className="mr-2 size-4"
+                />
+                View Note Details
+              </Link>
+            }
           />
-          View Details
-        </DropdownMenuItem>
+        ) : null}
 
         <DropdownMenuItem
           nativeButton={false}
@@ -127,7 +156,10 @@ export function ContributionActionsMenu({
 
         {contribution.status === "DRAFT" ? (
           <>
-            <DropdownMenuItem onClick={() => onSubmitDraft(contribution)}>
+            <DropdownMenuItem
+              onClick={handleSubmitDraft}
+              disabled={isSubmitting}
+            >
               <HugeiconsIcon
                 icon={Upload04Icon}
                 size={16}
@@ -135,7 +167,7 @@ export function ContributionActionsMenu({
                 strokeWidth={2}
                 className="mr-2 size-4"
               />
-              Submit for Review
+              {isSubmitting ? "Submitting..." : "Submit for Review"}
             </DropdownMenuItem>
             <DropdownMenuItem
               nativeButton={false}
@@ -207,19 +239,6 @@ export function ContributionActionsMenu({
               </Link>
             }
           ></DropdownMenuItem>
-        ) : null}
-
-        {contribution.status === "PENDING_REVIEW" ? (
-          <DropdownMenuItem onClick={() => onViewDetails(contribution)}>
-            <HugeiconsIcon
-              icon={Link01Icon}
-              size={16}
-              color="currentColor"
-              strokeWidth={2}
-              className="mr-2 size-4"
-            />
-            View Submission
-          </DropdownMenuItem>
         ) : null}
 
         {contribution.status === "DRAFT" ? (

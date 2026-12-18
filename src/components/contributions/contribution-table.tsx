@@ -13,15 +13,7 @@ import {
 } from "@/components/ui/table"
 import { StatusBadge } from "@/components/profile/status-badge"
 import { ContributionActionsMenu } from "@/components/contributions/contribution-actions-menu"
-import {
-  ContributionDetailsSheet,
-  useContributionDetailsSheet,
-} from "@/components/contributions/contribution-details-sheet"
 import { ContributionListItem } from "@/types/contribution"
-import { formatDate } from "@/utils/format-date"
-import { submitDraftContribution } from "@/lib/user/submit-contribution"
-import { useRouter } from "next/navigation"
-import toast from "react-hot-toast"
 import Link from "next/link"
 import { Route } from "next"
 import {
@@ -35,18 +27,8 @@ interface ContributionTableProps {
 }
 
 export function ContributionTable({ contributions }: ContributionTableProps) {
-  const details = useContributionDetailsSheet()
-  const router = useRouter()
-  const submitDraft = async (contribution: ContributionListItem) => {
-    const result = await submitDraftContribution(contribution.id)
-    if (!result.success) return toast.error(result.error)
-    toast.success(result.message)
-    details.close()
-    router.refresh()
-  }
-
   return (
-    <div className="overflow-x-auto rounded-lg border p-4">
+    <div className="max-w-full overflow-x-auto rounded-lg border p-4">
       <Table>
         <TableHeader>
           <TableRow className="py-2 hover:bg-background">
@@ -56,7 +38,7 @@ export function ContributionTable({ contributions }: ContributionTableProps) {
             <TableHead>Status</TableHead>
             <TableHead>Views</TableHead>
             <TableHead>Downloads</TableHead>
-            <TableHead>Created</TableHead>
+            {/* <TableHead>Created</TableHead> */}
             <TableHead className="w-10 text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -66,14 +48,7 @@ export function ContributionTable({ contributions }: ContributionTableProps) {
               <TableCell className="max-w-xs">
                 <div className="space-y-0.5">
                   <Link
-                    href={
-                      (contribution.status === "PUBLISHED"
-                        ? `/notes/${contribution.slug}`
-                        : `/profile/contributions/${contribution.id}`) as Route
-                    }
-                    target={
-                      contribution.status === "PUBLISHED" ? "_blank" : undefined
-                    }
+                    href={`/profile/notes/${contribution.id}` as Route}
                     className="line-clamp-1 truncate font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
                   >
                     {contribution.title}
@@ -112,29 +87,16 @@ export function ContributionTable({ contributions }: ContributionTableProps) {
                   {contribution.downloadCount.toLocaleString()}
                 </span>
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
+              {/* <TableCell className="text-sm text-muted-foreground">
                 {formatDate(contribution.createdAt)}
-              </TableCell>
+              </TableCell> */}
               <TableCell className="text-right">
-                <ContributionActionsMenu
-                  contribution={contribution}
-                  onViewDetails={details.view}
-                  onSubmitDraft={submitDraft}
-                />
+                <ContributionActionsMenu contribution={contribution} />
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-
-      {details.activeContribution ? (
-        <ContributionDetailsSheet
-          contribution={details.activeContribution}
-          open={details.open}
-          onOpenChange={(open) => !open && details.close()}
-          onSubmitDraft={submitDraft}
-        />
-      ) : null}
     </div>
   )
 }

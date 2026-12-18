@@ -148,7 +148,7 @@ function FilterFields({
         <InputGroupInput
           value={searchValue}
           onChange={(event) => setSearchValue(event.target.value)}
-          placeholder="Search by title, subject, category, course, or topic"
+          placeholder="Search by title, subject, category, course, topic, or tags"
           className="pl-9"
         />
         <InputGroupAddon>

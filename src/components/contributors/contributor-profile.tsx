@@ -75,10 +75,9 @@ async function StreamedContributionOverview({
       <ContributionOverviewChart data={chartData} />
       <ContributionStats
         data={{
-          totalScore: rank.score ?? 0,
-          publishedNotes: rank.publishedNotes ?? stats.notesCount,
-          downloads: rank.downloads ?? stats.downloadsCount,
-          views: rank.views ?? stats.viewsCount,
+          publishedNotes: stats.notesCount,
+          downloads: stats.downloadsCount,
+          views: stats.viewsCount,
           bookmarks: rank.bookmarks ?? 0,
         }}
       />

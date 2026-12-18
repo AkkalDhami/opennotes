@@ -8,15 +8,8 @@ import { Calendar04Icon } from "@hugeicons/core-free-icons"
 import { Card, CardContent } from "@/components/ui/card"
 import { StatusBadge } from "@/components/profile/status-badge"
 import { ContributionActionsMenu } from "@/components/contributions/contribution-actions-menu"
-import {
-  ContributionDetailsSheet,
-  useContributionDetailsSheet,
-} from "@/components/contributions/contribution-details-sheet"
 import { ContributionListItem } from "@/types/contribution"
 import { formatDate, formatRelativeTime } from "@/utils/format-date"
-import { submitDraftContribution } from "@/lib/user/submit-contribution"
-import { useRouter } from "next/navigation"
-import toast from "react-hot-toast"
 import { Tilt } from "@/components/ui/tilt"
 import {
   getCategoryName,
@@ -41,16 +34,6 @@ export function ContributionCardList({
   contributions,
   layout = "grid",
 }: ContributionCardListProps) {
-  const details = useContributionDetailsSheet()
-  const router = useRouter()
-  const submitDraft = async (contribution: ContributionListItem) => {
-    const result = await submitDraftContribution(contribution.id)
-    if (!result.success) return toast.error(result.error)
-    toast.success(result.message)
-    details.close()
-    router.refresh()
-  }
-
   return (
     <div
       className={cn(
@@ -66,18 +49,13 @@ export function ContributionCardList({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-0.5">
                   <Link
-                    href={`/notes/${contribution.slug}`}
-                    target="_blank"
+                    href={`/profile/notes/${contribution.id}` as Route}
                     className="line-clamp-2 text-lg font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
                   >
                     {contribution.title}
                   </Link>
                 </div>
-                <ContributionActionsMenu
-                  contribution={contribution}
-                  onViewDetails={details.view}
-                  onSubmitDraft={submitDraft}
-                />
+                <ContributionActionsMenu contribution={contribution} />
               </div>
 
               <p className="text-sm text-muted-foreground">
@@ -132,15 +110,6 @@ export function ContributionCardList({
           </Card>
         </Tilt>
       ))}
-
-      {details.activeContribution ? (
-        <ContributionDetailsSheet
-          contribution={details.activeContribution}
-          open={details.open}
-          onOpenChange={(open) => !open && details.close()}
-          onSubmitDraft={submitDraft}
-        />
-      ) : null}
     </div>
   )
 }
@@ -150,16 +119,6 @@ export function ContributionList({
 }: {
   contributions: ContributionListItem[]
 }) {
-  const details = useContributionDetailsSheet()
-  const router = useRouter()
-  const submitDraft = async (contribution: ContributionListItem) => {
-    const result = await submitDraftContribution(contribution.id)
-    if (!result.success) return toast.error(result.error)
-    toast.success(result.message)
-    details.close()
-    router.refresh()
-  }
-
   return (
     <>
       <ul className="border-t">
@@ -171,14 +130,7 @@ export function ContributionList({
             <div className="space-y-1">
               <h3 className="truncate text-lg leading-snug font-medium text-foreground">
                 <Link
-                  href={
-                    (contribution.status === "PUBLISHED"
-                      ? `/notes/${contribution.slug}`
-                      : `/profile/contributions/${contribution.id}`) as Route
-                  }
-                  target={
-                    contribution.status === "PUBLISHED" ? "_blank" : undefined
-                  }
+                  href={`/profile/notes/${contribution.id}` as Route}
                   className="underline-offset-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {contribution.title}
@@ -204,11 +156,7 @@ export function ContributionList({
             <div className="flex flex-wrap items-center justify-between gap-4 md:h-full md:flex-col md:items-end md:justify-between">
               <div className="flex items-center gap-2">
                 <StatusBadge status={contribution.status} />
-                <ContributionActionsMenu
-                  contribution={contribution}
-                  onViewDetails={details.view}
-                  onSubmitDraft={submitDraft}
-                />
+                <ContributionActionsMenu contribution={contribution} />
               </div>
               <p className="text-sm text-muted-foreground lowercase">
                 {formatNoteMeta([
@@ -252,15 +200,6 @@ export function ContributionList({
           </li>
         ))}
       </ul>
-
-      {details.activeContribution ? (
-        <ContributionDetailsSheet
-          contribution={details.activeContribution}
-          open={details.open}
-          onOpenChange={(open) => !open && details.close()}
-          onSubmitDraft={submitDraft}
-        />
-      ) : null}
     </>
   )
 }

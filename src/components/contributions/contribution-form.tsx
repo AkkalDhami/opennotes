@@ -150,6 +150,7 @@ interface ApiResponse {
   data?: {
     id: string
     status: string
+    pageCount?: number | null
   }
 }
 
@@ -366,15 +367,18 @@ export function ContributionForm({
       }
 
       setUploadStatus("idle")
-      toast.success(
-        isDraft
-          ? "Your draft has been saved."
-          : isEditing
-            ? adminEdit
-              ? "Note updated successfully."
-              : "Your note has been updated and submitted for review."
-            : "Your note has been submitted for review."
-      )
+      const successMessage = isDraft
+        ? "Your draft has been saved."
+        : isEditing
+          ? adminEdit
+            ? "Note updated successfully."
+            : "Your note has been updated and submitted for review."
+          : "Your note has been submitted for review."
+      const pageCountMessage =
+        !isEditing && result.data?.pageCount != null
+          ? ` (${result.data.pageCount} ${result.data.pageCount === 1 ? "page" : "pages"})`
+          : ""
+      toast.success(`${successMessage}${pageCountMessage}`)
       if (!isEditing) {
         if (!isDraft) {
           handleConfetti()
