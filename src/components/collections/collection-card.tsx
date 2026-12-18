@@ -6,6 +6,7 @@ import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 import { formatCompactNumber, formatNoteMeta } from "@/utils/format"
 import { Tilt } from "@/components/ui/tilt"
 import { NoiseTexture } from "@/components/ui/noise-texture"
+import { CollectionDownloadButton } from "./collection-download-button"
 
 export type CollectionCardData = {
   id: string
@@ -13,6 +14,7 @@ export type CollectionCardData = {
   slug: string
   description: string | null
   noteCount: number
+  hasDownloadableNotes?: boolean
   downloads: number
   views: number
   saves?: number
@@ -39,6 +41,8 @@ export function CollectionCard({
   view = "grid",
   action,
 }: CollectionCardProps) {
+  const canDownload = c.hasDownloadableNotes ?? c.noteCount > 0
+
   if (view === "list") {
     return (
       <article className="group relative space-y-3 border-t py-4">
@@ -59,9 +63,6 @@ export function CollectionCard({
               </p>
             )}
           </div>
-          {action && (
-            <div className="relative z-10 ml-auto shrink-0">{action}</div>
-          )}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -101,6 +102,19 @@ export function CollectionCard({
             </p>
           </div>
         </div>
+
+        {(action || canDownload) && (
+          <div className="relative z-10 ml-auto flex shrink-0 items-center gap-1.5">
+            {action}
+            {canDownload && (
+              <CollectionDownloadButton
+                collectionId={c.id}
+                collectionName={c.name}
+                compact={false}
+              />
+            )}
+          </div>
+        )}
       </article>
     )
   }
@@ -125,8 +139,17 @@ export function CollectionCard({
               </p>
             )}
           </div>
-          {action && (
-            <div className="relative z-10 -mt-2 -mr-2 shrink-0">{action}</div>
+          {(action || canDownload) && (
+            <div className="relative z-10 -mt-2 -mr-2 flex shrink-0 items-center gap-1.5">
+              {action}
+              {canDownload && (
+                <CollectionDownloadButton
+                  collectionId={c.id}
+                  collectionName={c.name}
+                  compact
+                />
+              )}
+            </div>
           )}
         </div>
         {c.creator && (
