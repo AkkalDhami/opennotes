@@ -109,7 +109,7 @@ export function ContributorsTable({
                     <span className="block truncate font-medium text-foreground underline-offset-2 group-hover/contributor:text-primary group-hover/contributor:underline">
                       {contributor.displayName}
                       {isCurrentUser && (
-                        <span className="ml-1.5 inline-flex items-center gap-1 rounded bg-primary/5 px-1.5 py-0.5 text-xs font-medium text-primary">
+                        <span className="ml-1.5 inline-flex items-center gap-1 rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground">
                           You
                         </span>
                       )}

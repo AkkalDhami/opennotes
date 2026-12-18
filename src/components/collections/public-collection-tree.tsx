@@ -15,6 +15,7 @@ import { buildCollectionSharePath } from "@/lib/user/collection-share"
 import { formatCompactNumber } from "@/utils/format"
 import { Button } from "../ui/button"
 import { CollectionSaveButton } from "./collection-save-button"
+import { CollectionDownloadButton } from "@/components/collections/collection-download-button"
 
 export type CollectionTreeViewNode = {
   id: string
@@ -23,6 +24,10 @@ export type CollectionTreeViewNode = {
   description: string | null
   noteCount: number
   children: CollectionTreeViewNode[]
+}
+
+function hasDownloadableNotes(node: CollectionTreeViewNode): boolean {
+  return node.noteCount > 0 || node.children.some(hasDownloadableNotes)
 }
 
 export function PublicCollectionTree({
@@ -41,6 +46,7 @@ export function PublicCollectionTree({
           key={node.id}
           node={node}
           showSaveButtons={showSaveButtons}
+          showDownloadButtons
         />
       ))}
     </ul>
@@ -50,9 +56,11 @@ export function PublicCollectionTree({
 function CollectionTreeItem({
   node,
   showSaveButtons,
+  showDownloadButtons,
 }: {
   node: CollectionTreeViewNode
   showSaveButtons: boolean
+  showDownloadButtons: boolean
 }) {
   const [expanded, setExpanded] = useState(true)
   const childrenId = useId()
@@ -110,6 +118,13 @@ function CollectionTreeItem({
         {showSaveButtons && (
           <CollectionSaveButton collectionId={node.id} compact initialSaved />
         )}
+        {showDownloadButtons && hasDownloadableNotes(node) && (
+          <CollectionDownloadButton
+            collectionId={node.id}
+            collectionName={node.name}
+            compact
+          />
+        )}
       </div>
       {hasChildren && (
         <ul
@@ -123,6 +138,7 @@ function CollectionTreeItem({
               key={child.id}
               node={child}
               showSaveButtons={showSaveButtons}
+              showDownloadButtons={showDownloadButtons}
             />
           ))}
         </ul>

@@ -95,14 +95,14 @@ export function TopContributorCard({
 
             {isRanked && (
               <div className="absolute top-3 right-5 z-10">
-                <RankMedal rank={rank!} size={40} showLabel={false} />
+                <RankMedal rank={rank!} size={50} showLabel={false} />
               </div>
             )}
 
             {podiumRank && (
               <RankMedal
                 rank={podiumRank}
-                size={60}
+                size={50}
                 showLabel={false}
                 className="absolute right-3 bottom-3 opacity-80"
               />
