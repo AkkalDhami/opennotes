@@ -28,6 +28,7 @@ import {
   Upload01Icon,
   Settings02Icon,
   TradeUpIcon,
+  Search01Icon,
 } from "@hugeicons/core-free-icons"
 import { UserProfile } from "@/components/shared/user-profile"
 
@@ -143,6 +144,11 @@ export const USER_SIDEBAR_ITEMS = [
     title: "Home",
     url: "/",
     icon: Home03Icon,
+  },
+  {
+    title: "Browse Notes",
+    url: "/profile/browse-notes",
+    icon: Search01Icon,
   },
   {
     title: "Dashboard",

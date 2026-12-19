@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import type { Route } from "next"
 import toast from "react-hot-toast"
 
@@ -174,10 +174,12 @@ function NoteRow({
   note,
   onRemove,
   isRemoving,
+  isDashboard,
 }: {
   note: CollectionNotePreview
   onRemove: () => void
   isRemoving: boolean
+  isDashboard: boolean
 }) {
   const meta = [
     getSubjectName(note.subject),
@@ -219,9 +221,13 @@ function NoteRow({
   const content =
     note.status === "PUBLISHED" ? (
       <Link
-        href={`/notes/${note.slug}` as Route}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={
+          (isDashboard
+            ? `/profile/browse-notes/${note.slug}`
+            : `/notes/${note.slug}`) as Route
+        }
+        target={isDashboard ? undefined : "_blank"}
+        rel={isDashboard ? undefined : "noopener noreferrer"}
         className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 transition-colors hover:border-border hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {body}
@@ -292,6 +298,7 @@ function OverviewSkeleton({ name }: { name?: string }) {
 
 export function CollectionDetailsDialog() {
   const { close, isOpen, type, data, open } = useModal()
+  const pathname = usePathname()
   const router = useRouter()
   const isModalOpen = isOpen && type === "collection-details"
 
@@ -359,6 +366,7 @@ export function CollectionDetailsDialog() {
 
   const collection = overview?.collection
   const isPublic = collection?.visibility === "PUBLIC"
+  const isDashboard = pathname.startsWith("/profile/")
   const shareUrl =
     origin && collection ? buildCollectionShareUrl(origin, collection) : ""
 
@@ -588,6 +596,7 @@ export function CollectionDetailsDialog() {
                         <NoteRow
                           key={note.id}
                           note={note}
+                          isDashboard={isDashboard}
                           isRemoving={isRemoving && removingNoteId === note.id}
                           onRemove={() => handleRemoveNote(note.id)}
                         />
