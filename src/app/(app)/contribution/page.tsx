@@ -18,6 +18,10 @@ const PDF_TOOLS = [
     href: "https://www.ilovepdf.com/merge_pdf",
   },
   {
+    label: "Split PDF",
+    href: "https://www.ilovepdf.com/split_pdf",
+  },
+  {
     label: "Edit PDF",
     href: "https://www.ilovepdf.com/edit-pdf",
   },
