@@ -26,7 +26,7 @@ interface DashboardRecentNotesProps {
 
 function noteHref(note: ContributionListItem): Route {
   if (note.status === "PUBLISHED") {
-    return `/notes/${note.slug}` as Route
+    return `/profile/browse-notes/${note.slug}` as Route
   }
   return `/profile/contributions/${note.id}/preview` as Route
 }
