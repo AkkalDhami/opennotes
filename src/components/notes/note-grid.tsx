@@ -16,11 +16,22 @@ interface NoteGridProps {
   result: SearchNotesResult
   filters: NoteFilterState
   view: NoteView
+  clearFiltersPath?: string
 }
 
-export function NoteGrid({ result, filters, view }: NoteGridProps) {
+export function NoteGrid({
+  result,
+  filters,
+  view,
+  clearFiltersPath = "/notes",
+}: NoteGridProps) {
   if (result.notes.length === 0) {
-    return <NoteGridEmptyState filters={filters} />
+    return (
+      <NoteGridEmptyState
+        filters={filters}
+        clearFiltersPath={clearFiltersPath}
+      />
+    )
   }
 
   return (
@@ -47,9 +58,15 @@ export function NoteGrid({ result, filters, view }: NoteGridProps) {
   )
 }
 
-function NoteGridEmptyState({ filters }: { filters: NoteFilterState }) {
+function NoteGridEmptyState({
+  filters,
+  clearFiltersPath,
+}: {
+  filters: NoteFilterState
+  clearFiltersPath: string
+}) {
   const filtersActive = hasActiveFilters(filters)
-  const clearFiltersHref = `/notes${buildNoteFiltersQuery({
+  const clearFiltersHref = `${clearFiltersPath}${buildNoteFiltersQuery({
     view: filters.view,
   })}` as Route
 

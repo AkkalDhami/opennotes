@@ -23,7 +23,13 @@ import type { NoteSuggestion } from "@/lib/search/search-types"
 
 const DEBOUNCE_MS = 350
 
-export function NoteSearch() {
+export function NoteSearch({
+  autoFocus = true,
+  detailPathBase = "/notes",
+}: {
+  autoFocus?: boolean
+  detailPathBase?: string
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -58,9 +64,10 @@ export function NoteSearch() {
     setValue(nextQuery)
 
     if (suggestion?.kind === "title" && suggestion.slug) {
-      router.push(`/notes/${encodeURIComponent(suggestion.slug)}` as Route, {
-        scroll: false,
-      })
+      router.push(
+        `${detailPathBase}/${encodeURIComponent(suggestion.slug)}` as Route,
+        { scroll: false }
+      )
       return
     }
 
@@ -114,7 +121,7 @@ export function NoteSearch() {
         <InputGroupInput
           type="text"
           inputMode="search"
-          autoFocus
+          autoFocus={autoFocus}
           value={value}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="Search by title, subject, topic, tags, contributor..."

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Route } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
@@ -57,6 +58,10 @@ const plural = (count: number, one: string, many: string) =>
 
 export function NoteListItem({ note, isOwner = false }: NoteListItemProps) {
   const { open } = useModal()
+  const pathname = usePathname()
+  const noteHref = pathname.startsWith("/profile/")
+    ? `/profile/browse-notes/${note.slug}`
+    : `/notes/${note.slug}`
 
   const { subject, educationLevel, course, grade } = getEducationNames({
     subject: note.subject,
@@ -73,7 +78,7 @@ export function NoteListItem({ note, isOwner = false }: NoteListItemProps) {
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="min-w-0">
             <Link
-              href={`/notes/${note.slug}`}
+              href={noteHref as Route}
               className="line-clamp-1 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {note.title}
@@ -176,7 +181,7 @@ export function NoteListItem({ note, isOwner = false }: NoteListItemProps) {
               </DownloadNoteButton>
 
               <Link
-                href={`/notes/${note.slug}`}
+                href={noteHref as Route}
                 className={cn(
                   buttonVariants({ variant: "outline" }),
                   "inline-flex items-center gap-2 text-sm font-normal"
