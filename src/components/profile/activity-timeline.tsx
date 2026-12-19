@@ -335,16 +335,8 @@ export function ActivityTimeline({
                       <Link
                         href={
                           note.status === "PUBLISHED"
-                            ? `/notes/${note.slug}`
+                            ? `/profile/browse-notes/${note.slug}`
                             : `/profile/contributions/${note.id}`
-                        }
-                        target={
-                          note.status === "PUBLISHED" ? "_blank" : undefined
-                        }
-                        rel={
-                          note.status === "PUBLISHED"
-                            ? "noopener noreferrer"
-                            : undefined
                         }
                         className="underline-offset-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
@@ -401,14 +393,8 @@ export function ActivityTimeline({
                   <Link
                     href={
                       note.status === "PUBLISHED"
-                        ? `/notes/${note.slug}`
+                        ? `/profile/browse-notes/${note.slug}`
                         : `/profile/contributions/${note.id}`
-                    }
-                    target={note.status === "PUBLISHED" ? "_blank" : undefined}
-                    rel={
-                      note.status === "PUBLISHED"
-                        ? "noopener noreferrer"
-                        : undefined
                     }
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-1 text-sm font-medium text-muted-foreground underline-offset-2 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >

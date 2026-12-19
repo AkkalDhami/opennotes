@@ -55,7 +55,7 @@ export function DashboardSavedNotes({
             size="sm"
             variant="outline"
             nativeButton={false}
-            render={<Link href="/notes">Browse notes</Link>}
+            render={<Link href="/profile/browse-notes">Browse notes</Link>}
           />
         </div>
       ) : (
