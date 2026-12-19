@@ -45,6 +45,7 @@ import { formatCompactNumber } from "@/utils/format"
 import { formatRelativeTime } from "@/utils/format-date"
 import { VerifiedUserAvatar } from "@/components/shared/verified-user-avatar"
 import { ShareCollectionButton } from "@/components/user/collections/share-collection-button"
+import { CollectionDownloadButton } from "@/components/collections/collection-download-button"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PublicNote } from "@/types/note"
@@ -61,6 +62,10 @@ function toCollectionTreeViewNodes(
     noteCount: node.stats.noteCount,
     children: toCollectionTreeViewNodes(node.children),
   }))
+}
+
+function hasPublishedNotesInTree(node: CollectionTreeNode): boolean {
+  return node.stats.noteCount > 0 || node.children.some(hasPublishedNotesInTree)
 }
 
 type PublicCollectionPageProps = {
@@ -107,6 +112,30 @@ async function CollectionSaveAction({
       collectionId={collectionId}
       compact
       initialSaved={initialSaved}
+    />
+  )
+}
+
+async function CollectionDownloadAction({
+  collectionId,
+  collectionName,
+  childrenPromise,
+  notesPromise,
+}: {
+  collectionId: string
+  collectionName: string
+  childrenPromise: ReturnType<typeof getPublicChildCollections>
+  notesPromise: Promise<PublicNote[]>
+}) {
+  const [children, notes] = await Promise.all([childrenPromise, notesPromise])
+  const hasNotes = notes.length > 0 || children.some(hasPublishedNotesInTree)
+
+  if (!hasNotes) return null
+
+  return (
+    <CollectionDownloadButton
+      collectionId={collectionId}
+      collectionName={collectionName}
     />
   )
 }
@@ -263,30 +292,41 @@ async function CollectionDetails({
           ) : view === "list" ? (
             <div className="divide-y divide-border rounded-lg border bg-card">
               {children.map((child) => (
-                <Link
+                <div
                   key={child.id}
-                  href={buildCollectionSharePath(child) as Route}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40"
+                  className="flex items-center gap-2 px-4 py-3 hover:bg-muted/40"
                 >
-                  <HugeiconsIcon
-                    icon={Folder01Icon}
-                    size={20}
-                    color="currentColor"
-                    strokeWidth={2}
-                    className="text-primary"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{child.name}</div>
-                    {child.description && (
-                      <div className="truncate text-sm text-muted-foreground">
-                        {child.description}
-                      </div>
-                    )}
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatCompactNumber(child.stats.noteCount)} Notes
-                  </span>
-                </Link>
+                  <Link
+                    href={buildCollectionSharePath(child) as Route}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <HugeiconsIcon
+                      icon={Folder01Icon}
+                      size={20}
+                      color="currentColor"
+                      strokeWidth={2}
+                      className="text-primary"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{child.name}</div>
+                      {child.description && (
+                        <div className="truncate text-sm text-muted-foreground">
+                          {child.description}
+                        </div>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {formatCompactNumber(child.stats.noteCount)} Notes
+                    </span>
+                  </Link>
+                  {hasPublishedNotesInTree(child) && (
+                    <CollectionDownloadButton
+                      collectionId={child.id}
+                      collectionName={child.name}
+                      compact
+                    />
+                  )}
+                </div>
               ))}
             </div>
           ) : (
@@ -300,6 +340,7 @@ async function CollectionDetails({
                     slug: child.slug,
                     description: child.description,
                     noteCount: child.stats.noteCount,
+                    hasDownloadableNotes: hasPublishedNotesInTree(child),
                     downloads: child.stats.downloadCount,
                     views: child.stats.viewCount,
                   }}
@@ -369,10 +410,18 @@ export default async function page({
           Explore Collections
         </Link>
         <div className="flex flex-wrap items-center justify-end gap-4">
-          <Suspense fallback={<Skeleton className="h-9 w-28 rounded-md" />}>
+          <Suspense fallback={<Skeleton className="size-9 rounded-md" />}>
             <CollectionSaveAction
               collectionId={collection.id}
               initialSavedPromise={initialSavedPromise}
+            />
+          </Suspense>
+          <Suspense fallback={<Skeleton className="h-9 w-28 rounded-md" />}>
+            <CollectionDownloadAction
+              collectionId={collection.id}
+              collectionName={collection.name}
+              childrenPromise={childrenPromise}
+              notesPromise={notesPromise}
             />
           </Suspense>
           <ShareCollectionButton
