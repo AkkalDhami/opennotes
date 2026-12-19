@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useTransition } from "react"
 import toast from "react-hot-toast"
 import { motion, useReducedMotion } from "motion/react"
@@ -46,16 +46,22 @@ export function NoteCard({
   fullHeight = false,
 }: NoteCardProps) {
   const { open } = useModal()
+  const pathname = usePathname()
   const router = useRouter()
   const [isRemoving, startRemoveTransition] = useTransition()
   const shouldReduceMotion = useReducedMotion()
+  const noteHref = pathname.startsWith("/profile/")
+    ? `/profile/browse-notes/${note.slug}`
+    : `/notes/${note.slug}`
 
-  const { subject, educationLevel, course, grade } = getEducationNames({
-    subject: note.subject,
-    educationLevel: note.educationLevel,
-    course: note.course,
-    grade: note.grade,
-  })
+  const { subject, educationLevel, course, grade, category } =
+    getEducationNames({
+      subject: note.subject,
+      educationLevel: note.educationLevel,
+      course: note.course,
+      grade: note.grade,
+      category: note.category,
+    })
 
   function handleRemoveFromCollection() {
     if (!collectionId) return
@@ -94,7 +100,7 @@ export function NoteCard({
         <>
           <NoiseTexture noiseOpacity={0.2} />
           <Link
-            href={`/notes/${note.slug}`}
+            href={noteHref as Route}
             className={cn(
               "line-clamp-3 w-auto pr-8 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
             )}
@@ -134,7 +140,7 @@ export function NoteCard({
           </button>
 
           <p className="pr-8 text-sm font-medium text-muted-foreground">
-            {formatNoteMeta([educationLevel, course, grade, subject])}
+            {formatNoteMeta([educationLevel, course, grade, subject, category])}
           </p>
 
           {!isOwner && (
@@ -189,7 +195,7 @@ export function NoteCard({
             </DownloadNoteButton>
 
             <Link
-              href={`/notes/${note.slug}`}
+              href={noteHref as Route}
               className={cn(
                 buttonVariants({ variant: "outline" }),
                 "inline-flex items-center gap-2 text-sm font-normal"

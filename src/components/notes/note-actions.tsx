@@ -1,6 +1,8 @@
 "use client"
 
 import { HugeiconsIcon } from "@hugeicons/react"
+import Link from "next/link"
+import type { Route } from "next"
 import {
   Download01Icon,
   ArrowUpRight01Icon,
@@ -8,6 +10,7 @@ import {
   MoreVerticalSquare01Icon,
   FolderAddIcon,
   Flag02Icon,
+  Edit02Icon,
 } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { NoteShareButton } from "./note-share-button"
@@ -32,9 +35,15 @@ interface NoteActionsProps {
   note: PublicNote
   fileUrl: string
   supportEmail: string
+  isOwner?: boolean
 }
 
-export function NoteActions({ note, fileUrl, supportEmail }: NoteActionsProps) {
+export function NoteActions({
+  note,
+  fileUrl,
+  supportEmail,
+  isOwner = false,
+}: NoteActionsProps) {
   const { open } = useModal()
 
   const { copy } = useCopyToClipboard()
@@ -117,6 +126,23 @@ export function NoteActions({ note, fileUrl, supportEmail }: NoteActionsProps) {
 
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuGroup>
+            {isOwner ? (
+              <DropdownMenuItem
+                nativeButton={false}
+                render={
+                  <Link href={`/profile/contributions/${note.id}` as Route}>
+                    <HugeiconsIcon
+                      icon={Edit02Icon}
+                      size={16}
+                      strokeWidth={2}
+                      className="size-4"
+                      aria-hidden="true"
+                    />
+                    Edit Note
+                  </Link>
+                }
+              />
+            ) : null}
             <NoteFeedbackMenuItems
               note={{
                 url: url,
