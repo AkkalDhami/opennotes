@@ -16,10 +16,12 @@ import {
   getUserMonthlyActivity,
   getUserActivityByDate,
   getAllUserActivityNotes,
+  getUserScoreEvents,
 } from "@/lib/user/get-user-activity"
 import { parseStatus, parseParam } from "@/lib/user/parse-contribution-filters"
 import { ContributorProfileCta } from "@/components/contributors/contributor-profile-cta"
 import { ContributionOverviewChart } from "@/components/contributors/contribution-overview-chart"
+import { ScoreEventTimeline } from "@/components/profile/score-event-timeline"
 import type { ContributionStats } from "@/types/contribution"
 import type { UserActivityFilters } from "@/lib/user/get-user-activity"
 
@@ -46,12 +48,14 @@ export default async function ActivityPage(props: PageProps) {
     pageSize: 20,
   }
 
-  const [stats, monthly, activityResult, allNotes] = await Promise.all([
-    getUserActivityStats(),
-    getUserMonthlyActivity(),
-    getUserActivityByDate(filters),
-    getAllUserActivityNotes(),
-  ])
+  const [stats, monthly, activityResult, allNotes, scoreEvents] =
+    await Promise.all([
+      getUserActivityStats(),
+      getUserMonthlyActivity(),
+      getUserActivityByDate(filters),
+      getAllUserActivityNotes(),
+      getUserScoreEvents(),
+    ])
 
   const contributionStats: ContributionStats = {
     total: stats.totalNotes,
@@ -92,6 +96,7 @@ export default async function ActivityPage(props: PageProps) {
       <div className="space-y-6">
         {/* Enhanced Stats with engagement metrics */}
         <ActivityStats stats={contributionStats} />
+        <ScoreEventTimeline events={scoreEvents} />
 
         {/* Contribution Calendar Heatmap - distinct from Dashboard */}
         <ActivityHeatmap notes={allNotes} />

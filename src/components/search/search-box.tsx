@@ -119,6 +119,11 @@ const USER_LINKS = [
   },
   { href: "/profile/notes", label: "My Notes", icon: File01Icon },
   { href: "/profile/saved-notes", label: "Saved Notes", icon: HeartIcon },
+  {
+    href: "/profile/browse-notes",
+    label: "Browse Notes",
+    icon: BookOpen02Icon,
+  },
   { href: "/profile/collections", label: "My Collections", icon: Folder01Icon },
   {
     href: "/profile/saved-collections",
@@ -158,7 +163,7 @@ function getScopeLinks(scope: SearchBoxScope): CommandLink[] {
 
   const contextualLinks = scope === "admin" ? ADMIN_LINKS : USER_LINKS
   const exploreHrefs = new Set([
-    "/notes",
+    ...(scope === "user" ? [] : ["/notes"]),
     "/collections",
     "/contributors",
     "/community",
@@ -404,7 +409,8 @@ export function SearchBoxProvider({
   const submit = useCallback(
     (value: string, suggestion?: NoteSuggestion) => {
       if (suggestion?.kind === "title" && suggestion.slug) {
-        navigate(`/notes/${encodeURIComponent(suggestion.slug)}`)
+        const detailPath = scope === "user" ? "/profile/browse-notes" : "/notes"
+        navigate(`${detailPath}/${encodeURIComponent(suggestion.slug)}`)
         return
       }
 
@@ -422,7 +428,7 @@ export function SearchBoxProvider({
       const queryString = params.toString()
       navigate(queryString ? `${action}?${queryString}` : action)
     },
-    [destination, navigate]
+    [destination, navigate, scope]
   )
 
   const { suggestions, isLoading } = useSearchSuggestions(query, {
@@ -744,7 +750,13 @@ export function SearchBoxProvider({
                       <NoteCommandItem
                         key={note.id}
                         note={note}
-                        onSelect={() => navigate(`/notes/${note.slug}`)}
+                        onSelect={() =>
+                          navigate(
+                            scope === "user"
+                              ? `/profile/browse-notes/${note.slug}`
+                              : `/notes/${note.slug}`
+                          )
+                        }
                       />
                     ))}
                   </CommandGroup>
