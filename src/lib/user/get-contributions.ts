@@ -1,5 +1,17 @@
 import "server-only"
-import { and, asc, count, desc, eq, exists, ilike, ne, or, sql, type SQL } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  ilike,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm"
 
 import { db, NoteStatus } from "@/db"
 import { notes } from "@/db"
@@ -70,7 +82,8 @@ function buildFilterConditions(userId: string, filters: ContributionFilters) {
         ilike(notes.subject, term),
         ilike(notes.category, term),
         ilike(notes.course, term),
-        ilike(notes.topic, term)
+        ilike(notes.topic, term),
+        ilike(sql`array_to_string(${notes.tags}, ' ')`, term)
       )!
     )
   }
@@ -119,7 +132,12 @@ export async function getUserContributions(
     db
       .select({ one: sql`1` })
       .from(bookmarks)
-      .where(and(eq(bookmarks.noteId, notes.id), eq(bookmarks.userId, currentUser.id)))
+      .where(
+        and(
+          eq(bookmarks.noteId, notes.id),
+          eq(bookmarks.userId, currentUser.id)
+        )
+      )
   ) as SQL<boolean>
 
   const [items, [{ totalCount }]] = await Promise.all([
@@ -137,7 +155,7 @@ export async function getUserContributions(
   ])
 
   return {
-    items: items.map(item => ({
+    items: items.map((item) => ({
       ...item,
       bookmarked: item.bookmarked ?? false,
     })),

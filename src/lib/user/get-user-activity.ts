@@ -2,7 +2,7 @@ import "server-only"
 
 import { and, eq, gte, lt, sql, asc, desc, count } from "drizzle-orm"
 
-import { db, notes, NoteStatus } from "@/db"
+import { contributorScoreEvents, db, notes, NoteStatus } from "@/db"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import type { ContributorChartMonth } from "@/types/contributor"
 
@@ -18,6 +18,14 @@ export interface UserActivityStats {
   rejectedNotes: number
   totalDownloads: number
   totalViews: number
+}
+
+export type UserScoreEvent = {
+  id: string
+  type: typeof contributorScoreEvents.$inferSelect.type
+  points: number
+  noteTitle: string | null
+  createdAt: Date
 }
 
 export interface UserActivityNote {
@@ -82,6 +90,32 @@ export interface PaginatedActivityGroups {
 }
 
 const PAGE_SIZE = 20
+
+export async function getUserScoreEvents(
+  limit = 20
+): Promise<UserScoreEvent[]> {
+  const currentUser = await getCurrentUser()
+  if (!currentUser) return []
+
+  const rows = await db
+    .select({
+      id: contributorScoreEvents.id,
+      type: contributorScoreEvents.type,
+      points: contributorScoreEvents.points,
+      noteTitle: notes.title,
+      createdAt: contributorScoreEvents.createdAt,
+    })
+    .from(contributorScoreEvents)
+    .leftJoin(notes, eq(contributorScoreEvents.noteId, notes.id))
+    .where(eq(contributorScoreEvents.userId, currentUser.id))
+    .orderBy(desc(contributorScoreEvents.createdAt))
+    .limit(limit)
+
+  return rows.map((row) => ({
+    ...row,
+    points: Number(row.points),
+  }))
+}
 
 function getDateRange(
   dateFilter: ActivityDateFilter,
