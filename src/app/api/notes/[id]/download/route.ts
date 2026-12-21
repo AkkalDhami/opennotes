@@ -16,6 +16,18 @@ import {
 } from "@/lib/custom-rate-limiter"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import { resolveNoteFileUrl } from "@/lib/notes/file-url"
+import { syncContributorAchievements } from "@/lib/contributors/sync"
+
+async function syncContributorAfterEngagement(contributorId: string) {
+  try {
+    await syncContributorAchievements(contributorId)
+  } catch (error) {
+    console.error(
+      "Failed to sync contributor stats after note download:",
+      error
+    )
+  }
+}
 
 type DownloadMode = "file" | "url"
 
@@ -105,7 +117,10 @@ export async function GET(
         )
       }
 
-      if (result.isNewEvent) revalidatePath(`/notes/${result.slug}`)
+      if (result.isNewEvent) {
+        revalidatePath(`/notes/${result.slug}`)
+        await syncContributorAfterEngagement(result.contributorId)
+      }
 
       return setTrackingVisitorCookie(
         NextResponse.json({
@@ -145,7 +160,10 @@ export async function GET(
       )
     }
 
-    if (result.isNewEvent) revalidatePath(`/notes/${result.slug}`)
+    if (result.isNewEvent) {
+      revalidatePath(`/notes/${result.slug}`)
+      await syncContributorAfterEngagement(result.contributorId)
+    }
 
     const contentType =
       response.headers.get("content-type") ?? "application/pdf"

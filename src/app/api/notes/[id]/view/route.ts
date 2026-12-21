@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache"
 
 import { generateHashViewer } from "@/helpers/token.helper"
 import { recordNoteView } from "@/lib/analytics/note-engagement"
+import { syncContributorAchievements } from "@/lib/contributors/sync"
 import {
   getTrackingVisitor,
   setTrackingVisitorCookie,
@@ -29,6 +30,14 @@ export async function POST(
 
     if (result.isNewEvent) {
       revalidatePath(`/notes/${result.slug}`)
+      try {
+        await syncContributorAchievements(result.contributorId)
+      } catch (error) {
+        console.error(
+          "Failed to sync contributor stats after note view:",
+          error
+        )
+      }
     }
 
     return setTrackingVisitorCookie(
