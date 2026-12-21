@@ -43,6 +43,7 @@ export async function submitDraftContribution(
 
   revalidatePath("/profile/contributions")
   revalidatePath(`/profile/contributions/${noteId}`)
+  revalidatePath(`/profile/notes/${noteId}`)
   revalidatePath("/admin/contributions")
   revalidatePath("/admin/notes")
 
@@ -82,6 +83,7 @@ export async function deleteDraftContribution(
   revalidatePath("/profile", "layout")
   revalidatePath("/profile/contributions")
   revalidatePath("/profile/notes")
+  revalidatePath(`/profile/notes/${noteId}`)
   revalidatePath("/profile/dashboard")
   revalidatePath(`/profile/contributions/${noteId}`)
   revalidatePath(`/profile/contributions/${noteId}/preview`)
