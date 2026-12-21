@@ -48,6 +48,11 @@ export const RATE_LIMITS = {
     maxRequests: 20,
   },
 
+  collectionDownload: {
+    windowMs: 60 * 60 * 1000, // 1 hour
+    maxRequests: 5,
+  },
+
   bookmark: {
     windowMs: 60 * 1000, // 1 minute
     maxRequests: 20,

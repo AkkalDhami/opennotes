@@ -57,6 +57,7 @@ export interface PublicNote {
   fileUrl?: string | null
   viewCount: number
   downloadCount: number
+  createdAt?: Date | null
   publishedAt: Date
   lastModifiedAt: Date | null
   contributor: PublicContributor
