@@ -114,6 +114,7 @@ export async function POST(request: NextRequest) {
         data: {
           id: note.id,
           status: note.status,
+          pageCount: note.pageCount,
         },
       },
       { status: 201 }
