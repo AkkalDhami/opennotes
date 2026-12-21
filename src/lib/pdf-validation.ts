@@ -28,20 +28,8 @@ export interface ValidatedPdf {
   pageCount: number
 }
 
-export type PdfValidationResult =
-  | {
-      success: true
-      data: ValidatedPdf
-    }
-  | {
-      success: false
-      error: ServerFileValidationError
-    }
-
 const SAFE_FILENAME_PATTERN = /^[\w,\s.-]{1,200}\.pdf$/i
-
 const PDF_SIGNATURE = "%PDF-"
-
 const MAX_PDF_PAGES = 1000
 
 const validatePdfBasic = (
@@ -87,102 +75,21 @@ const validatePdfBasic = (
   return null
 }
 
-/**
- * Lightweight synchronous PDF validation - only checks signature and gets basic info.
- * Does NOT parse full PDF structure. Heavy validation is deferred to background job.
- */
-export const validateUploadedPdfFast = async (
-  file: File | null | undefined
-): Promise<
-  | { success: true; data: ValidatedPdf }
-  | { success: false; error: ServerFileValidationError }
-> => {
-  const basicError = validatePdfBasic(file)
-
-  if (basicError) {
-    return {
-      success: false,
-      error: basicError,
-    }
-  }
-
-  try {
-    // Convert the uploaded file into a Node.js Buffer.
-    const buffer = Buffer.from(await file!.arrayBuffer())
-
-    // Check the actual PDF signature (first 5 bytes: "%PDF-")
-    const signature = buffer.subarray(0, PDF_SIGNATURE.length).toString("ascii")
-
-    if (signature !== PDF_SIGNATURE) {
-      return {
-        success: false,
-        error: {
-          code: "INVALID_SIGNATURE",
-          message: "The uploaded file is not a valid PDF.",
-        },
-      }
-    }
-
-    // Quick page count estimation by counting "/Page" occurrences
-    // This is a heuristic - exact count will be done in background
-    const pdfText = buffer
-      .subarray(0, Math.min(buffer.length, 50000))
-      .toString("ascii")
-    const pageCountEstimate = (pdfText.match(/\/Page\b/g) || []).length
-    const pageCount = Math.max(1, pageCountEstimate)
-
-    if (pageCount > MAX_PDF_PAGES) {
-      return {
-        success: false,
-        error: {
-          code: "PDF_TOO_MANY_PAGES",
-          message: `PDF cannot contain more than ${MAX_PDF_PAGES} pages.`,
-        },
-      }
-    }
-
-    // Calculate SHA-256 for file integrity and duplicate detection.
-    const sha256 = createHash("sha256").update(buffer).digest("hex")
-
-    return {
-      success: true,
-      data: {
-        buffer,
-        size: buffer.byteLength,
-        sha256,
-        pageCount, // Estimate - will be corrected in background
-      },
-    }
-  } catch {
-    return {
-      success: false,
-      error: {
-        code: "PDF_VALIDATION_FAILED",
-        message:
-          "We couldn't read this PDF. Please upload a valid, unencrypted PDF.",
-      },
-    }
-  }
-}
-
-/**
- * Full PDF validation with pdf-lib - used in background job.
- * Parses complete PDF structure for accurate page count and validation.
- */
 export const validateUploadedPdfFull = async (
   buffer: Buffer
 ): Promise<
-  | { success: true; data: Omit<ValidatedPdf, "buffer"> }
-  | { success: false; error: ServerFileValidationError }
+  | {
+      success: true
+      data: Omit<ValidatedPdf, "buffer">
+    }
+  | {
+      success: false
+      error: ServerFileValidationError
+    }
 > => {
   try {
-    // Dynamic import to avoid bundling pdf-lib in the main thread
     const { PDFDocument } = await import("pdf-lib")
-
-    const pdf = await PDFDocument.load(buffer, {
-      updateMetadata: false,
-    })
-
+    const pdf = await PDFDocument.load(buffer, { updateMetadata: false })
     const pageCount = pdf.getPageCount()
 
     if (pageCount === 0) {
@@ -211,6 +118,55 @@ export const validateUploadedPdfFull = async (
         size: buffer.byteLength,
         sha256: createHash("sha256").update(buffer).digest("hex"),
         pageCount,
+      },
+    }
+  } catch {
+    return {
+      success: false,
+      error: {
+        code: "PDF_VALIDATION_FAILED",
+        message:
+          "We couldn't read this PDF. Please upload a valid, unencrypted PDF.",
+      },
+    }
+  }
+}
+
+export const validateUploadedPdf = async (
+  file: File | null | undefined
+): Promise<
+  | { success: true; data: ValidatedPdf }
+  | { success: false; error: ServerFileValidationError }
+> => {
+  const basicError = validatePdfBasic(file)
+  if (basicError) {
+    return { success: false, error: basicError }
+  }
+
+  try {
+    const buffer = Buffer.from(await file!.arrayBuffer())
+    const signature = buffer.subarray(0, PDF_SIGNATURE.length).toString("ascii")
+
+    if (signature !== PDF_SIGNATURE) {
+      return {
+        success: false,
+        error: {
+          code: "INVALID_SIGNATURE",
+          message: "The uploaded file is not a valid PDF.",
+        },
+      }
+    }
+
+    const result = await validateUploadedPdfFull(buffer)
+    if (!result.success) {
+      return { success: false, error: result.error }
+    }
+
+    return {
+      success: true,
+      data: {
+        buffer,
+        ...result.data,
       },
     }
   } catch {
