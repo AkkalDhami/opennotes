@@ -20,8 +20,7 @@ import {
   StorageLimitError,
 } from "@/lib/user/storage"
 
-import { validateUploadedPdfFast } from "../pdf-validation"
-import { inngest } from "@/lib/inngest/client"
+import { validateUploadedPdf } from "@/lib/pdf-validation"
 
 export type CreateNoteErrorCode =
   | "VALIDATION_ERROR"
@@ -51,6 +50,7 @@ interface CreateNoteInput {
 interface CreateNoteResult {
   id: string
   status: "DRAFT" | "PENDING_REVIEW"
+  pageCount: number
 }
 
 const USER_FACING_MESSAGES: Record<CreateNoteErrorCode, string> = {
@@ -223,7 +223,7 @@ export const createNoteFromFormData = async ({
       storedFile.name ?? "note.pdf",
       { type: storedFile.mime }
     )
-    const fileValidation = await validateUploadedPdfFast(uploadedFile)
+    const fileValidation = await validateUploadedPdf(uploadedFile)
 
     if (!fileValidation.success) {
       console.warn(
@@ -285,7 +285,7 @@ export const createNoteFromFormData = async ({
         fileHash,
         fileSizeBytes,
         pageCount,
-        processingStatus: "PROCESSING",
+        processingStatus: "READY",
         status: isDraft ? "DRAFT" : "PENDING_REVIEW",
         sourceType: fields.sourceType,
         originalAuthor: fields.originalAuthor || null,
@@ -302,28 +302,17 @@ export const createNoteFromFormData = async ({
       const [row] = await tx.insert(notes).values(newNote).returning({
         id: notes.id,
         status: notes.status,
+        pageCount: notes.pageCount,
       })
 
-      if (!row) {
-        throw new Error("Note insert returned no row")
-      }
-
-      try {
-        await inngest.send({
-          name: "pdf/process",
-          data: { noteId: row.id, fileKey: fileId },
-        })
-      } catch (error) {
-        console.error(
-          "[create-note] Could not enqueue PDF processing. If INNGEST_DEV=1, start the local Inngest server with `npm run dev:inngest`.",
-          error
-        )
-        throw error
+      if (!row || row.pageCount === null) {
+        throw new Error("Note insert returned incomplete data")
       }
 
       return {
         id: row.id,
         status: row.status as "DRAFT" | "PENDING_REVIEW",
+        pageCount: row.pageCount,
       }
     })
 
