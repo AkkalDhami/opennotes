@@ -34,6 +34,7 @@ export const getPublishedNoteBySlug = cache(
 
         downloadCount: notes.downloadCount,
         viewCount: notes.viewCount,
+        createdAt: notes.createdAt,
         publishedAt: notes.publishedAt,
         contributorId: users.id,
         contributorName: users.name,
@@ -89,6 +90,7 @@ export const getPublishedNoteBySlug = cache(
 
       downloadCount: row.downloadCount,
       viewCount: row.viewCount,
+      createdAt: row.createdAt ? new Date(row.createdAt) : null,
       publishedAt: row.publishedAt ? new Date(row.publishedAt) : new Date(),
       lastModifiedAt: row.lastModifiedAt ? new Date(row.lastModifiedAt) : null,
       contributor: {
