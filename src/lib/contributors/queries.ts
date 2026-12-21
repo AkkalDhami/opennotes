@@ -9,6 +9,7 @@ import {
   collections,
   collectionSaves,
   contributorProfiles,
+  contributorStats,
   db,
   notes,
   userBadges,
@@ -256,13 +257,25 @@ export const getContributorInsights = cache(
   async (
     userId: string
   ): Promise<{
+    publishedNotes: number
+    downloadsCount: number
+    viewsCount: number
     activity: ContributionActivity
     chartData: ContributorChartMonth[]
     subjects: string[]
     collectionsCount: number
     earnedBadgeSlugs: string[]
   }> => {
-    await syncContributorAchievements(userId)
+    const metrics = await syncContributorAchievements(userId)
+    const [statsSnapshot] = await db
+      .select({
+        notesCount: contributorStats.noteCount,
+        downloadsCount: contributorStats.downloadCount,
+        viewsCount: contributorStats.viewCount,
+      })
+      .from(contributorStats)
+      .where(eq(contributorStats.userId, userId))
+      .limit(1)
 
     const year = new Date().getFullYear()
     const start = new Date(Date.UTC(year, 0, 1))
@@ -350,6 +363,13 @@ export const getContributorInsights = cache(
     const activity = buildContributionActivity(year, dayCounts)
 
     return {
+      publishedNotes: Number(
+        statsSnapshot?.notesCount ?? metrics.publishedNotes
+      ),
+      downloadsCount: Number(
+        statsSnapshot?.downloadsCount ?? metrics.downloads
+      ),
+      viewsCount: Number(statsSnapshot?.viewsCount ?? metrics.views),
       activity: {
         year: activity.year,
         days: activity.days,
@@ -496,14 +516,12 @@ export function getContributorPageDataPromises(
   return {
     contributor,
     isOwner: getCurrentUser().then((user) => user?.id === contributor.userId),
-    stats: Promise.all([rank, insights]).then(
-      ([contributorRank, contributorInsights]) => ({
-        notesCount: contributorRank.publishedNotes ?? 0,
-        downloadsCount: contributorRank.downloads ?? 0,
-        viewsCount: contributorRank.views ?? 0,
-        collectionsCount: contributorInsights.collectionsCount,
-      })
-    ),
+    stats: insights.then((contributorInsights) => ({
+      notesCount: contributorInsights.publishedNotes,
+      downloadsCount: contributorInsights.downloadsCount,
+      viewsCount: contributorInsights.viewsCount,
+      collectionsCount: contributorInsights.collectionsCount,
+    })),
     rank,
     activity: insights.then((data) => data.activity),
     chartData: insights.then((data) => data.chartData),
