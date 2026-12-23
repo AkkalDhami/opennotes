@@ -89,6 +89,7 @@ export const SUBJECTS = [
   { id: "economics", name: "Economics" },
   { id: "marketing", name: "Marketing" },
   { id: "management", name: "Management" },
+  { id: "introduction-to-management", name: "Introduction to Management" },
   { id: "entrepreneurship", name: "Entrepreneurship" },
   { id: "business-law", name: "Business Law" },
 
