@@ -14,7 +14,6 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons"
 
-import { NoteCard } from "@/components/notes/note-card"
 import { CollectionCard } from "@/components/collections/collection-card"
 import {
   PublicCollectionTree,
@@ -50,6 +49,7 @@ import { getCurrentUser } from "@/lib/auth/get-current-user"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PublicNote } from "@/types/note"
 import { Heading } from "@/components/ui/heading"
+import { CollectionNotesSection } from "@/components/collections/collection-notes-section"
 
 function toCollectionTreeViewNodes(
   nodes: CollectionTreeNode[]
@@ -352,20 +352,7 @@ async function CollectionDetails({
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold text-muted-foreground">Notes</h2>
-        {notes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            This collection doesn&apos;t have any published notes yet.
-          </p>
-        ) : (
-          <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-            {notes.map((note) => (
-              <NoteCard key={note.id} note={note} />
-            ))}
-          </div>
-        )}
-      </section>
+      <CollectionNotesSection notes={notes} />
     </>
   )
 }
