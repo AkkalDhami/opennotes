@@ -182,9 +182,9 @@ export const USER_SIDEBAR_ITEMS = [
     icon: Bookmark01Icon,
   },
   {
-    title: "My Contributions",
-    url: "/profile/contributions",
-    icon: FileStarIcon,
+    title: "Contribute",
+    url: "/profile/contribute",
+    icon: Upload01Icon,
   },
   {
     title: "My Activities",
@@ -192,11 +192,10 @@ export const USER_SIDEBAR_ITEMS = [
     icon: TradeUpIcon,
   },
   {
-    title: "Contribute",
-    url: "/profile/contribute",
-    icon: Upload01Icon,
+    title: "My Contributions",
+    url: "/profile/contributions",
+    icon: FileStarIcon,
   },
-
   {
     title: "Settings",
     url: "/profile/settings",
