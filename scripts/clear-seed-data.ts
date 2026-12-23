@@ -1,8 +1,7 @@
-import { inArray, or, sql } from "drizzle-orm"
+import { and, inArray, or, sql } from "drizzle-orm"
 
 import {
   accounts,
-  badges,
   bookmarks,
   collectionNotes,
   collectionSaves,
@@ -23,7 +22,6 @@ import {
   seedScoreEvents,
 } from "@/db/seed-engagement-data"
 import { seedId } from "@/db/seed-utils"
-import { BADGE_DEFINITIONS } from "@/lib/contributors/badge-definitions"
 
 const TEST_NOTE_SLUGS = [
   "test-private-storage-draft",
@@ -40,6 +38,15 @@ const TEST_COLLECTION_SLUGS = [
   "test-private-drafts",
   "test-mixed-collection",
 ]
+
+const DRY_RUN = process.argv.includes("--dry-run")
+
+// Thrown at the end of a dry run so the transaction rolls back.
+class DryRunRollback extends Error {
+  constructor(readonly counts: Record<string, number>) {
+    super("Dry run")
+  }
+}
 
 function assertSafeTarget() {
   const databaseUrl = process.env.DATABASE_URL
@@ -72,7 +79,7 @@ async function clearSeedData() {
       .select({ id: users.id })
       .from(users)
       .where(
-        or(
+        and(
           inArray(
             users.email,
             seedUsers.map((user) => user.email)
@@ -84,7 +91,6 @@ async function clearSeedData() {
         )
       )
     const userIds = seedUserRows.map((user) => user.id)
-    const userIdSet = new Set(userIds)
 
     const noteSlugs = [
       ...seedNotes.map((note) => note.slug),
@@ -93,7 +99,18 @@ async function clearSeedData() {
     const noteRows = await tx
       .select({ id: notes.id, slug: notes.slug })
       .from(notes)
-      .where(inArray(notes.slug, noteSlugs))
+      .where(
+        or(
+          and(
+            inArray(
+              notes.slug,
+              seedNotes.map((note) => note.slug)
+            ),
+            inArray(notes.contributorId, userIds)
+          ),
+          inArray(notes.slug, TEST_NOTE_SLUGS)
+        )
+      )
     const noteIds = noteRows.map((note) => note.id)
     const noteIdSet = new Set(noteIds)
     const noteSlugSet = new Set(noteSlugs)
@@ -105,17 +122,33 @@ async function clearSeedData() {
     const collectionRows = await tx
       .select({ id: collections.id, slug: collections.slug })
       .from(collections)
-      .where(inArray(collections.slug, collectionSlugs))
+      .where(
+        or(
+          and(
+            inArray(
+              collections.slug,
+              seedCollections.map((collection) => collection.slug)
+            ),
+            inArray(collections.ownerId, userIds)
+          ),
+          inArray(collections.slug, TEST_COLLECTION_SLUGS)
+        )
+      )
     const collectionIds = collectionRows.map((collection) => collection.id)
     const collectionIdSet = new Set(collectionIds)
     const collectionSlugSet = new Set(collectionSlugs)
 
-    const badgeSlugs = BADGE_DEFINITIONS.map((badge) => badge.slug)
-    const badgeRows = await tx
-      .select({ id: badges.id })
-      .from(badges)
-      .where(inArray(badges.slug, badgeSlugs))
-    const badgeIds = badgeRows.map((badge) => badge.id)
+    if (collectionIds.length > 0) {
+      const children = await tx
+        .select({ id: collections.id })
+        .from(collections)
+        .where(inArray(collections.parentId, collectionIds))
+      if (children.some((child) => !collectionIdSet.has(child.id))) {
+        throw new Error(
+          "Cleanup stopped: a non-seed collection is nested inside a seed collection. Move it first."
+        )
+      }
+    }
 
     if (userIds.length > 0) {
       const authoredNotes = await tx
@@ -238,18 +271,6 @@ async function clearSeedData() {
       ) {
         throw new Error(
           "Cleanup stopped: a demo account moderated non-seed notes."
-        )
-      }
-    }
-
-    if (badgeIds.length > 0) {
-      const badgeAwards = await tx
-        .select({ userId: userBadges.userId })
-        .from(userBadges)
-        .where(inArray(userBadges.badgeId, badgeIds))
-      if (badgeAwards.some((award) => !userIdSet.has(award.userId))) {
-        throw new Error(
-          "Cleanup stopped: seeded badge definitions are awarded to non-seed users."
         )
       }
     }
@@ -411,14 +432,7 @@ async function clearSeedData() {
       counts.users = 0
     }
 
-    counts.badges = badgeIds.length
-      ? (
-          await tx
-            .delete(badges)
-            .where(inArray(badges.id, badgeIds))
-            .returning({ id: badges.id })
-        ).length
-      : 0
+    if (DRY_RUN) throw new DryRunRollback(counts)
 
     return counts
   })
@@ -426,7 +440,15 @@ async function clearSeedData() {
 
 async function main() {
   assertSafeTarget()
-  const counts = await clearSeedData()
+  let counts: Record<string, number>
+  try {
+    counts = await clearSeedData()
+  } catch (error) {
+    if (!(error instanceof DryRunRollback)) throw error
+    console.log("Dry run: nothing was deleted. These rows would be removed:")
+    console.table(error.counts)
+    return
+  }
   console.log("Known seed/demo records cleared.")
   console.table(counts)
   console.log("No tables were truncated; non-seed records were preserved.")
