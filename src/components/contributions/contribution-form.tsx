@@ -945,6 +945,7 @@ export function ContributionForm({
                     onCheckedChange={field.onChange}
                     disabled={isSubmitting}
                     aria-invalid={fieldState.invalid}
+                    className={"mt-1"}
                   />
 
                   <div className="space-y-1">
