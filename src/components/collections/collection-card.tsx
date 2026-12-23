@@ -142,13 +142,6 @@ export function CollectionCard({
           {(action || canDownload) && (
             <div className="relative z-10 -mt-2 -mr-2 flex shrink-0 items-center gap-1.5">
               {action}
-              {canDownload && (
-                <CollectionDownloadButton
-                  collectionId={c.id}
-                  collectionName={c.name}
-                  compact
-                />
-              )}
             </div>
           )}
         </div>
@@ -183,6 +176,17 @@ export function CollectionCard({
               : `${formatCompactNumber(c.saves)} Saves`,
           ])}
         </p>
+
+        <div className="flex items-center gap-2">
+          {canDownload && (
+            <CollectionDownloadButton
+              collectionId={c.id}
+              collectionName={c.name}
+              // compact
+              className="w-full"
+            />
+          )}
+        </div>
       </article>
     </Tilt>
   )
