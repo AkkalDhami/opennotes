@@ -37,6 +37,8 @@ interface NoteCardProps {
   fullHeight?: boolean
   /** Source context for rendering variations. */
   from?: "contributor"
+  /** Optional click handler for the card (e.g., to open a preview dialog). */
+  onClick?: () => void
 }
 
 export function NoteCard({
@@ -44,6 +46,7 @@ export function NoteCard({
   isOwner,
   collectionId,
   fullHeight = false,
+  onClick,
 }: NoteCardProps) {
   const { open } = useModal()
   const pathname = usePathname()
@@ -94,8 +97,10 @@ export function NoteCard({
         }
         className={cn(
           "group relative flex flex-col space-y-2 overflow-hidden rounded-lg border bg-card p-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          fullHeight && "h-full"
+          fullHeight && "h-full",
+          onClick && "cursor-pointer"
         )}
+        onClick={onClick}
       >
         <>
           <NoiseTexture noiseOpacity={0.2} />
@@ -104,6 +109,12 @@ export function NoteCard({
             className={cn(
               "line-clamp-3 w-auto pr-8 text-lg leading-snug font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
             )}
+            onClick={(e) => {
+              if (onClick) {
+                e.preventDefault()
+                onClick()
+              }
+            }}
           >
             {note.title}
           </Link>
@@ -183,6 +194,9 @@ export function NoteCard({
             <DownloadNoteButton
               noteId={note.id}
               className="inline-flex items-center gap-1 text-sm font-normal"
+              onClick={(e) => {
+                if (onClick) e.stopPropagation()
+              }}
             >
               <HugeiconsIcon
                 icon={Download01Icon}
@@ -200,6 +214,9 @@ export function NoteCard({
                 buttonVariants({ variant: "outline" }),
                 "inline-flex items-center gap-2 text-sm font-normal"
               )}
+              onClick={(e) => {
+                if (onClick) e.stopPropagation()
+              }}
             >
               View Note
               <HugeiconsIcon

@@ -16,6 +16,7 @@ interface DownloadNoteButtonProps {
   size?: React.ComponentProps<typeof Button>["size"]
   className?: string
   children?: React.ReactNode
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
 }
 
 export function DownloadNoteButton({
@@ -24,6 +25,7 @@ export function DownloadNoteButton({
   size,
   className,
   children,
+  onClick,
 }: DownloadNoteButtonProps) {
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
@@ -66,7 +68,10 @@ export function DownloadNoteButton({
       type="button"
       variant={variant}
       size={size}
-      onClick={handleDownload}
+      onClick={(e) => {
+        handleDownload()
+        onClick?.(e)
+      }}
       disabled={isPending}
       className={cn("gap-2", className)}
     >
