@@ -22,6 +22,12 @@ import {
   ContributionListResult,
   ContributionStats,
 } from "@/types/contribution"
+import {
+  getCourseName,
+  getEducationLevelName,
+  getGradeName,
+  getSubjectName,
+} from "@/utils/get-edu-name"
 
 const PAGE_SIZE = 20
 
@@ -157,6 +163,10 @@ export async function getUserContributions(
   return {
     items: items.map((item) => ({
       ...item,
+      gradeName: getGradeName(item.grade),
+      educationLevelName: getEducationLevelName(item.educationLevel),
+      subjectName: getSubjectName(item.subject),
+      courseName: getCourseName(item.course),
       bookmarked: item.bookmarked ?? false,
     })),
     page,

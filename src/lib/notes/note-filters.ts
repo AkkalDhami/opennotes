@@ -1,4 +1,9 @@
 import { NoteFilterState, NoteSortOption } from "@/types/note"
+import {
+  getEducationLevelName,
+  getGradeName,
+  getSubjectName,
+} from "@/utils/get-edu-name"
 
 const VALID_SORTS: NoteSortOption[] = [
   "relevance",
@@ -133,18 +138,19 @@ export function getActiveFilterChips(
   const chips: ActiveFilterChip[] = []
 
   if (filters.subject)
-    chips.push({ key: "subject", label: capitalize(filters.subject) })
+    chips.push({ key: "subject", label: getSubjectName(filters.subject) ?? "" })
   if (filters.grade)
     chips.push({
       key: "grade",
-      label: `${labels.gradePrefix ?? "Grade"} ${filters.grade}`,
+      label: `${labels.gradePrefix ?? "Grade"} ${getGradeName(filters.grade)}`,
     })
   if (filters.educationLevel)
     chips.push({
       key: "educationLevel",
       label:
         labels.educationLevelLabels?.[filters.educationLevel] ??
-        capitalize(filters.educationLevel),
+        getEducationLevelName(filters.educationLevel) ??
+        "",
     })
   if (filters.topic)
     chips.push({ key: "topic", label: capitalize(filters.topic) })

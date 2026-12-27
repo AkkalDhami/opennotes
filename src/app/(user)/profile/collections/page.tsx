@@ -42,7 +42,7 @@ type SearchParams = {
 }
 
 export default async function page(props: PageProps<"/profile/collections">) {
-  const { q, sort, view = "grid" } = (await props.searchParams) as SearchParams
+  const { q, sort, view = "tree" } = (await props.searchParams) as SearchParams
 
   const user = await getCurrentUser()
   if (!user) redirect("/signin")

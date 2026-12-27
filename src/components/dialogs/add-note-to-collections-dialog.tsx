@@ -285,7 +285,7 @@ export function AddNoteToCollectionsDialog() {
                     </Button>
                   )}
                   {isCreating && (
-                    <div className="w-full text-left">
+                    <div className="hidden w-full text-left">
                       <CreateCollectionInlineForm
                         parentOptions={parentOptions}
                         onCreated={handleCollectionCreated}
@@ -327,11 +327,13 @@ export function AddNoteToCollectionsDialog() {
                     Create new collection
                   </button>
                 ) : (
-                  <CreateCollectionInlineForm
-                    parentOptions={parentOptions}
-                    onCreated={handleCollectionCreated}
-                    onCancel={() => setIsCreating(false)}
-                  />
+                  <div className="hidden">
+                    <CreateCollectionInlineForm
+                      parentOptions={parentOptions}
+                      onCreated={handleCollectionCreated}
+                      onCancel={() => setIsCreating(false)}
+                    />
+                  </div>
                 )}
               </div>
             )}
