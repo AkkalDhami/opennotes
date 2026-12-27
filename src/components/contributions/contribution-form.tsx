@@ -975,14 +975,14 @@ export function ContributionForm({
       </Card>
 
       {duplicateNoteUrl && (
-        <div className="animate-in rounded-lg border border-destructive/20 bg-destructive/10 p-4 duration-200 slide-in-from-top-2">
-          <div className="flex items-center gap-2 text-destructive">
+        <div className="animate-in rounded-lg border border-destructive/20 bg-amber-600/10 p-4 duration-200 slide-in-from-top-2">
+          <div className="flex items-center gap-2 text-amber-600">
             <span className="font-medium">
               This PDF has already been submitted.
             </span>
             <Link
               href={duplicateNoteUrl as Route}
-              className="flex items-center gap-2 font-medium text-destructive underline underline-offset-2"
+              className="flex items-center gap-2 font-medium text-amber-600 underline underline-offset-2"
               target="_blank"
               rel="noopener noreferrer"
             >
