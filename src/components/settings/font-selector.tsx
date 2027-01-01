@@ -59,6 +59,13 @@ export function FontSelector({
   )
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const query = searchQuery.trim().toLowerCase()
+  const filteredFonts = FONT_CATEGORIES[category].filter(
+    (key) =>
+      FONT_LABELS[key].toLowerCase().includes(query) ||
+      key.toLowerCase().includes(query)
+  )
 
   if (variant === "select") {
     const categoryLabel = CATEGORY_LABELS[category]
@@ -176,7 +183,13 @@ export function FontSelector({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen)
+        if (!nextOpen) setSearchQuery("")
+      }}
+    >
       <PopoverTrigger
         render={
           <Button
@@ -207,46 +220,50 @@ export function FontSelector({
       />
 
       <PopoverContent align="start" className="w-56 p-0 sm:w-64">
-        <Command>
+        <Command shouldFilter={false}>
           <CommandInput
+            value={searchQuery}
+            onValueChange={setSearchQuery}
             placeholder={`Search ${CATEGORY_LABELS[category].toLowerCase()} fonts...`}
           />
 
           <CommandList>
-            <CommandEmpty>No font found.</CommandEmpty>
+            {filteredFonts.length === 0 ? (
+              <CommandEmpty>No font found.</CommandEmpty>
+            ) : (
+              <CommandGroup heading={CATEGORY_LABELS[category]}>
+                {filteredFonts.map((key) => {
+                  const isSelected = fontFamily === key
 
-            <CommandGroup heading={CATEGORY_LABELS[category]}>
-              {FONT_CATEGORIES[category].map((key, i) => {
-                const isSelected = fontFamily === key
-
-                return (
-                  <CommandItem
-                    key={key + i}
-                    value={`${FONT_LABELS[key]} ${key}`}
-                    onSelect={() => {
-                      setFontFamily(key)
-                      setOpen(false)
-                    }}
-                  >
-                    <span
-                      className="truncate"
-                      style={{ fontFamily: FONT_FAMILY_STACKS[key] }}
+                  return (
+                    <CommandItem
+                      key={key}
+                      value={key}
+                      onSelect={() => {
+                        setFontFamily(key)
+                        setOpen(false)
+                      }}
                     >
-                      {FONT_LABELS[key]}
-                    </span>
-                    <HugeiconsIcon
-                      icon={CheckmarkCircle01Icon}
-                      strokeWidth={2}
-                      className={cn(
-                        "ml-auto size-4 shrink-0 text-green-600",
-                        isSelected ? "opacity-100" : "opacity-0"
-                      )}
-                      aria-hidden="true"
-                    />
-                  </CommandItem>
-                )
-              })}
-            </CommandGroup>
+                      <span
+                        className="truncate"
+                        style={{ fontFamily: FONT_FAMILY_STACKS[key] }}
+                      >
+                        {FONT_LABELS[key]}
+                      </span>
+                      <HugeiconsIcon
+                        icon={CheckmarkCircle01Icon}
+                        strokeWidth={2}
+                        className={cn(
+                          "ml-auto size-4 shrink-0 text-green-600",
+                          isSelected ? "opacity-100" : "opacity-0"
+                        )}
+                        aria-hidden="true"
+                      />
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
