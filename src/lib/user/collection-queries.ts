@@ -44,7 +44,7 @@ async function getOwnerCollectionsFlat(ownerId: string) {
  * `downloadCount` / `viewCount` columns — rename to match your schema if
  * they're called something else.
  */
-async function getStatsForCollections(
+export async function getStatsForCollections(
   collectionIds: string[],
   options: { publishedOnly?: boolean } = {}
 ): Promise<Map<string, CollectionStats>> {
