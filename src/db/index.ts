@@ -5,6 +5,7 @@ export * from "./schemas/note.schema"
 export * from "./schemas/report.schema"
 export * from "./schemas/bookmark.schema"
 export * from "./schemas/account.schema"
+export * from "./schemas/login-event.schema"
 
 export * from "./schemas/badge.schema"
 export * from "./schemas/collection.schema"
