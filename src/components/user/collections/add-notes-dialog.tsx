@@ -22,6 +22,7 @@ import {
   addNotesToCollection,
   searchAddableNotes,
 } from "@/lib/user/collections"
+import { Spinner } from "@/components/ui/spinner"
 
 type AddableNote = { id: string; title: string; subject?: string | null }
 
@@ -119,9 +120,10 @@ export function AddNotesDialog({
           />
         </div>
 
-        <div className="max-h-72 overflow-y-auto rounded-md border border-border">
+        <div className="max-h-72 scroll-fade-y scrollbar-none overflow-y-auto rounded-md border border-border">
           {isSearching ? (
-            <div className="p-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+              <Spinner />
               Searching...
             </div>
           ) : results.length === 0 ? (
@@ -162,7 +164,15 @@ export function AddNotesDialog({
             onClick={handleSubmit}
             disabled={selected.size === 0 || isPending}
           >
-            Add {selected.size > 0 ? selected.size : ""} note
+            {isPending ? (
+              <>
+                <Spinner />
+                Adding...
+              </>
+            ) : (
+              "Add"
+            )}{" "}
+            {selected.size > 0 ? selected.size : ""} note
             {selected.size === 1 ? "" : "s"}
           </Button>
         </DialogFooter>
