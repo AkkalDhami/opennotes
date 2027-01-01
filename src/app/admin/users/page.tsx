@@ -24,7 +24,9 @@ interface AdminUsersPageProps {
 }
 
 function parseRole(value?: UserRole): UserRole | undefined {
-  return value === "USER" || value === "ADMIN" ? value : undefined
+  return value === "USER" || value === "MODERATOR" || value === "ADMIN"
+    ? value
+    : undefined
 }
 
 function parseVerified(value?: string): boolean | undefined {
