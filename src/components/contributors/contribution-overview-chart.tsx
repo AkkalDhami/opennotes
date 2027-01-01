@@ -6,6 +6,11 @@ import {
 } from "@/components/evilcharts/charts/echarts-area-chart"
 import type { ContributorChartMonth } from "@/lib/contributors/get-contributor-chart-data"
 import { SubHeading } from "@/components/ui/sub-heading"
+import { ActivityYearSelector } from "@/components/profile/activity-year-selector"
+import {
+  DEFAULT_ACTIVITY_YEAR,
+  type ActivityYear,
+} from "@/constants/activity.constants"
 
 const config = {
   contributionPoints: {
@@ -20,8 +25,10 @@ const config = {
 
 export function ContributionOverviewChart({
   data,
+  year = DEFAULT_ACTIVITY_YEAR,
 }: {
   data: ContributorChartMonth[]
+  year?: ActivityYear
 }) {
   const totalPoints = data.reduce(
     (sum, month) => sum + month.contributionPoints,
@@ -34,16 +41,21 @@ export function ContributionOverviewChart({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <SubHeading as="h3">Contribution overview</SubHeading>
-          <SubHeading>Published notes and points earned this year</SubHeading>
+          <SubHeading>Published notes and points earned in {year}</SubHeading>
         </div>
-        <div className="flex gap-4 text-sm">
-          <div className="space-y-1">
-            <span className="block text-muted-foreground">Points</span>
-            <strong>{totalPoints.toLocaleString("en-US")}</strong>
-          </div>
-          <div className="space-y-1">
-            <span className="block text-muted-foreground">Published notes</span>
-            <strong>{totalNotes.toLocaleString("en-US")}</strong>
+        <div className="flex flex-wrap items-end gap-5">
+          <ActivityYearSelector year={year} />
+          <div className="flex gap-4 text-sm">
+            <div className="space-y-1">
+              <span className="block text-muted-foreground">Points</span>
+              <strong>{totalPoints.toLocaleString("en-US")}</strong>
+            </div>
+            <div className="space-y-1">
+              <span className="block text-muted-foreground">
+                Published notes
+              </span>
+              <strong>{totalNotes.toLocaleString("en-US")}</strong>
+            </div>
           </div>
         </div>
       </div>

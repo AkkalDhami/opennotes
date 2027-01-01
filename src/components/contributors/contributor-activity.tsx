@@ -10,6 +10,7 @@ import {
 import type { ContributionActivity as ContributionActivityType } from "@/types/contributor"
 import { SubHeading } from "@/components/ui/sub-heading"
 import { formatDate } from "@/utils/format-date"
+import { ActivityYearSelector } from "@/components/profile/activity-year-selector"
 
 interface ContributorActivityProps {
   activity: ContributionActivityType
@@ -54,26 +55,29 @@ export function ContributorActivity({ activity }: ContributorActivityProps) {
           </SubHeading>
         </div>
 
-        <dl className="grid grid-cols-3 gap-4 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Contributions</dt>
-            <dd className="font-semibold tabular-nums">
-              {activity.totalContributions.toLocaleString("en-US")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Active days</dt>
-            <dd className="font-semibold tabular-nums">
-              {activity.activeDays.toLocaleString("en-US")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Best streak</dt>
-            <dd className="font-semibold tabular-nums">
-              {activity.longestStreak.toLocaleString("en-US")}
-            </dd>
-          </div>
-        </dl>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <ActivityYearSelector year={activity.year} />
+          <dl className="grid grid-cols-3 gap-4 text-sm">
+            <div>
+              <dt className="text-muted-foreground">Contributions</dt>
+              <dd className="font-semibold tabular-nums">
+                {activity.totalContributions.toLocaleString("en-US")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Active days</dt>
+              <dd className="font-semibold tabular-nums">
+                {activity.activeDays.toLocaleString("en-US")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Best streak</dt>
+              <dd className="font-semibold tabular-nums">
+                {activity.longestStreak.toLocaleString("en-US")}
+              </dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
       <div
