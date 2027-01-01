@@ -47,6 +47,7 @@ export const authOptions: AuthOptions = {
           } = await createAuthSession({
             email: userInfo.email,
             userId: user.id,
+            provider: userInfo.provider,
           })
 
           await setAuthCookie({ accessToken, refreshToken, sid })

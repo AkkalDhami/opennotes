@@ -30,7 +30,7 @@ export interface ValidatedPdf {
 
 const SAFE_FILENAME_PATTERN = /^[\w,\s.-]{1,200}\.pdf$/i
 const PDF_SIGNATURE = "%PDF-"
-const MAX_PDF_PAGES = 1000
+const MAX_PDF_PAGES = 1200
 
 const validatePdfBasic = (
   file: File | null | undefined
