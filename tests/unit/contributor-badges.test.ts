@@ -61,4 +61,30 @@ describe("evaluateContributorBadges", () => {
       })
     ).toEqual(["first-contribution"])
   })
+
+  it("awards the top contributor badge to the current leaderboard leader", () => {
+    expect(
+      evaluateContributorBadges(
+        {
+          ...EMPTY_METRICS,
+          publishedNotes: 1,
+          tier: 1,
+        },
+        true
+      )
+    ).toEqual(["first-contribution", "top-contributor"])
+  })
+
+  it("does not award the top contributor badge to other contributors", () => {
+    expect(
+      evaluateContributorBadges(
+        {
+          ...EMPTY_METRICS,
+          publishedNotes: 1,
+          tier: 1,
+        },
+        false
+      )
+    ).not.toContain("top-contributor")
+  })
 })
