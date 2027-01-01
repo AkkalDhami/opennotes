@@ -1,5 +1,4 @@
-import { db } from "@/db"
-import { accounts, users } from "@/db"
+import { accounts, db, loginEvents, users } from "@/db"
 import { eq, and, sql } from "drizzle-orm"
 import { extractUsername } from "@/utils/extract-username"
 import redis from "@/configs/redis"
@@ -20,8 +19,8 @@ import {
 import { headers } from "next/headers"
 import { describeIpForDisplay } from "@/utils/mask-ip"
 import { getApproximateIpLocation } from "@/utils/get-approximate-ip-location"
-import { parseUserAgent } from "@/utils/parse-user-agent"
 import { getOAuthEmailStatus } from "./auth.utils"
+import { parseUserAgent } from "@/utils/parse-user-agent"
 
 interface OAuthUserInfo {
   name: string
@@ -142,9 +141,11 @@ function sessionKey(sessionId: string) {
 export async function createAuthSession({
   email,
   userId,
+  provider,
 }: {
   userId: string
   email: string
+  provider: string
 }) {
   const sessionId = generateUUID()
   const accessToken = signAccessToken({
@@ -163,6 +164,7 @@ export async function createAuthSession({
   const ip = getClientIPFromHeaders(headersList)
   const userAgent = getUserAgentFromHeaders(headersList)
   const location = getApproximateIpLocation(headersList)
+  const parsedUserAgent = parseUserAgent(userAgent)
 
   const sessionData: SessionType = {
     userId,
@@ -200,6 +202,18 @@ export async function createAuthSession({
   await redis.set(sessionKey(sessionId), sessionData, {
     ex: REFRESH_TOKEN_TTL,
   })
+
+  try {
+    await db.insert(loginEvents).values({
+      userId,
+      provider,
+      device: parsedUserAgent.device,
+      deviceDetail: parsedUserAgent.deviceDetail,
+      location,
+    })
+  } catch (error) {
+    console.error("[auth] failed to record sign-in activity", error)
+  }
 
   return {
     sessionId,

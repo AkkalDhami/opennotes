@@ -30,7 +30,7 @@ export const RATE_LIMITS = {
 
   upload: {
     windowMs: 60 * 60 * 1000,
-    maxRequests: 10,
+    maxRequests: 16,
   },
 
   search: {
