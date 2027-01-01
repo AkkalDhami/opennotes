@@ -152,7 +152,7 @@ export function NoteDetailContent({
             dateStyle: "full",
           }).toLowerCase() !==
             formatDate(publishedDate, { dateStyle: "full" }).toLowerCase() ? (
-            <p className="flex items-center gap-2 text-base text-muted-foreground">
+            <p className="flexx hidden items-center gap-2 text-base text-muted-foreground">
               <HugeiconsIcon
                 icon={Calendar04Icon}
                 size={24}
