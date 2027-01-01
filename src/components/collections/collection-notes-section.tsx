@@ -12,9 +12,9 @@ interface CollectionNotesSectionProps {
 export function CollectionNotesSection({ notes }: CollectionNotesSectionProps) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
 
-  // const handleOpenPreview = (index: number) => {
-  //   setPreviewIndex(index)
-  // }
+  const handleOpenPreview = (index: number) => {
+    setPreviewIndex(index)
+  }
 
   const handleClosePreview = () => {
     setPreviewIndex(null)
@@ -30,23 +30,27 @@ export function CollectionNotesSection({ notes }: CollectionNotesSectionProps) {
           </p>
         ) : (
           <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-            {notes.map((note) => (
+            {notes.map((note, index) => (
               <NoteCard
                 key={note.id}
                 note={note}
-                // onClick={() => handleOpenPreview(index)}
+                onClick={() => handleOpenPreview(index)}
               />
             ))}
           </div>
         )}
       </section>
 
-      <CollectionPdfPreviewDialog
-        notes={notes}
-        initialIndex={previewIndex ?? 0}
-        open={previewIndex !== null}
-        onOpenChange={handleClosePreview}
-      />
+      {previewIndex !== null && (
+        <CollectionPdfPreviewDialog
+          notes={notes}
+          initialIndex={previewIndex}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) handleClosePreview()
+          }}
+        />
+      )}
     </>
   )
 }

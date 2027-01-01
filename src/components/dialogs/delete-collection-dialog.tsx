@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { deleteCollection } from "@/lib/user/collections"
 import { useModal } from "@/hooks/use-modal-store"
 import { Spinner } from "@/components/ui/spinner"
+import { HoldToDeleteButton } from "@/components/ui/hold-to-delete-button"
 
 export function DeleteCollectionDialog() {
   const router = useRouter()
@@ -70,13 +71,14 @@ export function DeleteCollectionDialog() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={() => handleClose()}>
+          <Button variant="default" onClick={() => handleClose()}>
             Cancel
           </Button>
           <Button
             variant="destructive"
             onClick={handleDelete}
             disabled={isPending}
+            className={"hidden"}
           >
             {isPending ? (
               <>
@@ -86,6 +88,14 @@ export function DeleteCollectionDialog() {
               " Delete Collection"
             )}
           </Button>
+          {deleteCollectionData?.id && (
+            <HoldToDeleteButton
+              label="Hold to delete collection"
+              confirmedLabel="Collection deleted"
+              disabled={isPending}
+              onDelete={handleDelete}
+            />
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

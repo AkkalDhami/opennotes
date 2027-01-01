@@ -40,11 +40,16 @@ import { formatDate } from "@/utils/format-date"
 import { getSubjectName } from "@/utils/get-edu-name"
 import { SubHeading } from "@/components/ui/sub-heading"
 import { VariantProps } from "class-variance-authority"
+import {
+  DEFAULT_ACTIVITY_YEAR,
+  type ActivityYear,
+} from "@/constants/activity.constants"
 
 interface ContributorProfileProps {
   contributor: ContributorProfileType
   currentPage: number
   currentSort: NoteSort
+  year?: ActivityYear
   showCta?: boolean
   className?: string
 }
@@ -61,8 +66,10 @@ async function StreamedContributorStats({
 
 async function StreamedContributionOverview({
   data,
+  year,
 }: {
   data: ContributorPageDataPromises
+  year: ActivityYear
 }) {
   const [chartData, stats, rank] = await Promise.all([
     data.chartData,
@@ -72,7 +79,7 @@ async function StreamedContributionOverview({
 
   return (
     <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <ContributionOverviewChart data={chartData} />
+      <ContributionOverviewChart data={chartData} year={year} />
       <ContributionStats
         data={{
           publishedNotes: stats.notesCount,
@@ -413,12 +420,14 @@ export function ContributorProfile({
   contributor,
   currentPage,
   currentSort,
+  year = DEFAULT_ACTIVITY_YEAR,
   showCta = true,
   className,
 }: ContributorProfileProps) {
   const data = getContributorPageDataPromises(contributor, {
     page: currentPage,
     sort: currentSort,
+    year,
   })
 
   return (
@@ -442,7 +451,7 @@ export function ContributorProfile({
       </Suspense>
 
       <Suspense fallback={<ContributorOverviewSkeleton />}>
-        <StreamedContributionOverview data={data} />
+        <StreamedContributionOverview data={data} year={year} />
       </Suspense>
 
       <Suspense fallback={<ContributorActivitySkeleton />}>

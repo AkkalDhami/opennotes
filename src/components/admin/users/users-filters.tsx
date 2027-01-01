@@ -110,6 +110,7 @@ export function UsersFilters({
         <SelectContent>
           <SelectItem value="all">All roles</SelectItem>
           <SelectItem value="user">User</SelectItem>
+          <SelectItem value="moderator">Moderator</SelectItem>
           <SelectItem value="admin">Admin</SelectItem>
         </SelectContent>
       </Select>

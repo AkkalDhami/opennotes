@@ -1,12 +1,15 @@
 import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react"
 import {
   UserAdd01Icon,
+  Login01Icon,
   FileUploadIcon,
   CheckmarkBadge01Icon,
   CancelCircleIcon,
   Delete02Icon,
   Flag02Icon,
 } from "@hugeicons/core-free-icons"
+import Link from "next/link"
+import type { Route } from "next"
 
 import { DashboardSectionError } from "./dashboard-section-error"
 import {
@@ -25,6 +28,13 @@ const EVENT_META: Record<
     icon: UserAdd01Icon,
     render: (e) =>
       `${(e as Extract<ActivityEvent, { type: "USER_JOINED" }>).actor} joined the platform`,
+  },
+  USER_SIGNED_IN: {
+    icon: Login01Icon,
+    render: (e) => {
+      const event = e as Extract<ActivityEvent, { type: "USER_SIGNED_IN" }>
+      return `${event.actor} signed in with ${event.provider}`
+    },
   },
   NOTE_SUBMITTED: {
     icon: FileUploadIcon,
@@ -65,6 +75,7 @@ const EVENT_META: Record<
 
 const COLORS: Record<ActivityEvent["type"], string> = {
   USER_JOINED: "text-blue-500 bg-blue-500/10 border-blue-500/20",
+  USER_SIGNED_IN: "text-violet-500 bg-violet-500/10 border-violet-500/20",
   NOTE_SUBMITTED: "text-amber-500 bg-amber-500/10 border-amber-500/20",
   NOTE_PUBLISHED: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
   NOTE_REJECTED: "text-red-500 bg-red-500/10 border-red-500/20",
@@ -84,7 +95,15 @@ export async function RecentActivitySection() {
 
   return (
     <div className="space-y-3 rounded-lg border p-4">
-      <h3 className="text-lg font-medium">Recent Activity</h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg font-medium">Recent Activity</h3>
+        <Link
+          href={"/admin/activity" as Route}
+          className="text-sm text-primary underline-offset-4 hover:underline"
+        >
+          View all
+        </Link>
+      </div>
       {activity.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           No platform activity yet.

@@ -110,7 +110,7 @@ export function UsersTable({ users }: UsersTableProps) {
                           strokeWidth={1.5}
                           className="size-4"
                         />
-                        User
+                        {user.role === "MODERATOR" ? "Moderator" : "User"}
                       </div>
                     )}
                   </Badge>
