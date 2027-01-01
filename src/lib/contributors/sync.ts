@@ -51,7 +51,8 @@ export async function syncContributorAchievements(
       },
     })
 
-  await syncContributorBadges(userId, metrics)
+  const rank = await getContributorRank(userId)
+  await syncContributorBadges(userId, metrics, rank?.rank === 1)
   return metrics
 }
 

@@ -27,11 +27,12 @@ export async function seedBadges(): Promise<void> {
 
 /** Which badge slugs the contributor currently qualifies for, given metrics. */
 export function evaluateContributorBadges(
-  metrics: ContributorMetrics
+  metrics: ContributorMetrics,
+  isTopContributor = false
 ): string[] {
-  return BADGE_DEFINITIONS.filter((b) => b.qualifies(metrics)).map(
-    (b) => b.slug
-  )
+  return BADGE_DEFINITIONS.filter((badge) =>
+    badge.qualifies(metrics, isTopContributor)
+  ).map((badge) => badge.slug)
 }
 
 /**
@@ -45,14 +46,15 @@ export function evaluateContributorBadges(
  */
 export async function syncContributorBadges(
   userId: string,
-  metrics: ContributorMetrics
+  metrics: ContributorMetrics,
+  isTopContributor = false
 ): Promise<void> {
   const managedSlugs = BADGE_DEFINITIONS.map((badge) => badge.slug)
   if (managedSlugs.length === 0) return
 
   await seedBadges()
 
-  const qualifyingSlugs = evaluateContributorBadges(metrics)
+  const qualifyingSlugs = evaluateContributorBadges(metrics, isTopContributor)
 
   await db.transaction(async (tx) => {
     const managedBadges = await tx
