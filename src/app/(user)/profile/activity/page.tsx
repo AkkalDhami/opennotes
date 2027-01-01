@@ -24,6 +24,7 @@ import { ContributionOverviewChart } from "@/components/contributors/contributio
 import { ScoreEventTimeline } from "@/components/profile/score-event-timeline"
 import type { ContributionStats } from "@/types/contribution"
 import type { UserActivityFilters } from "@/lib/user/get-user-activity"
+import { parseActivityYear } from "@/constants/activity.constants"
 
 interface PageProps {
   searchParams: Promise<Record<string, string | undefined>>
@@ -36,6 +37,7 @@ export const metadata: Metadata = {
 
 export default async function ActivityPage(props: PageProps) {
   const params = await props.searchParams
+  const year = parseActivityYear(params.year)
 
   const filters: UserActivityFilters = {
     status: parseStatus(parseParam(params.status)),
@@ -51,9 +53,9 @@ export default async function ActivityPage(props: PageProps) {
   const [stats, monthly, activityResult, allNotes, scoreEvents] =
     await Promise.all([
       getUserActivityStats(),
-      getUserMonthlyActivity(),
+      getUserMonthlyActivity(year),
       getUserActivityByDate(filters),
-      getAllUserActivityNotes(),
+      getAllUserActivityNotes(year),
       getUserScoreEvents(),
     ])
 
@@ -99,7 +101,7 @@ export default async function ActivityPage(props: PageProps) {
         <ScoreEventTimeline events={scoreEvents} />
 
         {/* Contribution Calendar Heatmap - distinct from Dashboard */}
-        <ActivityHeatmap notes={allNotes} />
+        <ActivityHeatmap notes={allNotes} year={year} />
 
         {/* Subject Breakdown with detailed table */}
         <ActivityBreakdownChart notes={allNotes} />
@@ -108,7 +110,7 @@ export default async function ActivityPage(props: PageProps) {
         <ActivityTopNotes notes={allNotes} />
 
         {/* Monthly Overview Chart */}
-        <ContributionOverviewChart data={monthly} />
+        <ContributionOverviewChart data={monthly} year={year} />
 
         {/* Detailed Timeline with Filters */}
         <ActivityTimeline

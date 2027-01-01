@@ -28,7 +28,7 @@ import {
   getCollectionNotes,
   getOwnerCollectionOverview,
 } from "@/lib/user/collection-queries"
-import { formatCompactNumber } from "@/utils/format"
+import { formatCompactNumber, formatNoteMeta } from "@/utils/format"
 import { formatRelativeTime } from "@/utils/format-date"
 import { cn } from "@/lib/utils"
 import { Heading } from "@/components/ui/heading"
@@ -191,7 +191,7 @@ export default async function page(
               </p>
             )}
 
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1.25 text-sm text-muted-foreground">
               Updated {formatRelativeTime(new Date(collection.updatedAt))}
               {descendantCount > 0 && (
                 <>
@@ -207,18 +207,13 @@ export default async function page(
         <CollectionDetailActions collection={collection} />
       </header>
 
-      <dl className="grid grid-cols-2 overflow-hidden rounded-lg sm:grid-cols-4">
-        {figures.map((figure) => (
-          <div key={figure.label} className="bg-card px-4 py-3.5">
-            <dd className="text-2xl leading-none font-semibold tabular-nums">
-              {formatCompactNumber(figure.value)}
-            </dd>
-            <dt className="mt-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-              {figure.label}
-            </dt>
-          </div>
-        ))}
-      </dl>
+      <p className="text-muted-foreground lowercase">
+        {formatNoteMeta([
+          ...figures.map(
+            (figure) => `${formatCompactNumber(figure.value)} ${figure.label}`
+          ),
+        ])}
+      </p>
 
       {descendantCount > 0 && (
         <p className="mt-2 text-[15px] text-muted-foreground">
