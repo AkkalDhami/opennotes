@@ -9,7 +9,10 @@ export interface BadgeDefinition {
   name: string
   description: string
   tier: number
-  qualifies: (metrics: ContributorMetrics) => boolean
+  qualifies: (
+    metrics: ContributorMetrics,
+    isTopContributor?: boolean
+  ) => boolean
 }
 
 export const BADGE_DEFINITIONS: BadgeDefinition[] = [
@@ -89,6 +92,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     name: "Top Contributor",
     description: "Reached the highest contributor tier.",
     tier: 5,
-    qualifies: (metrics) => metrics.tier >= 5,
+    qualifies: (metrics, isTopContributor = false) =>
+      metrics.tier >= 5 || isTopContributor,
   },
 ]

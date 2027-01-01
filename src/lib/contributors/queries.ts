@@ -5,7 +5,6 @@ import { and, asc, eq, sql, type SQL } from "drizzle-orm"
 
 import {
   badges,
-  collectionNotes,
   collections,
   collectionSaves,
   contributorProfiles,
@@ -22,6 +21,10 @@ import {
 } from "@/lib/contributions/get-contribution-activity"
 import { getContributorPublishedNotes } from "@/lib/admin/queries"
 import { CONTRIBUTOR_SCORE } from "@/constants/badge.constants"
+import {
+  DEFAULT_ACTIVITY_YEAR,
+  type ActivityYear,
+} from "@/constants/activity.constants"
 import type {
   ContributionActivity,
   ContributorChartMonth,
@@ -37,6 +40,7 @@ import type {
 
 import { getContributorRank } from "./get-contributor-rank"
 import { syncContributorAchievements } from "./sync"
+import { getStatsForCollections } from "@/lib/user/collection-queries"
 
 /** Slugs of badges the user currently holds — used to render earned vs. locked. */
 export async function getEarnedBadgeSlugs(userId: string): Promise<string[]> {
@@ -255,7 +259,8 @@ function toStringArray(value: unknown): string[] {
 
 export const getContributorInsights = cache(
   async (
-    userId: string
+    userId: string,
+    year: ActivityYear = DEFAULT_ACTIVITY_YEAR
   ): Promise<{
     publishedNotes: number
     downloadsCount: number
@@ -277,7 +282,6 @@ export const getContributorInsights = cache(
       .where(eq(contributorStats.userId, userId))
       .limit(1)
 
-    const year = new Date().getFullYear()
     const start = new Date(Date.UTC(year, 0, 1))
     const end = new Date(Date.UTC(year + 1, 0, 1))
     const result = await db.execute(sql`
@@ -403,27 +407,6 @@ export async function getContributorPublicCollections(
       slug: collections.slug,
       description: collections.description,
       visibility: collections.visibility,
-      noteCount: sql<number>`(
-        select count(*)::int
-        from ${collectionNotes}
-        inner join ${notes} on ${notes.id} = ${collectionNotes.noteId}
-        where ${collectionNotes.collectionId} = ${collections.id}
-          and ${notes.status} = 'PUBLISHED'
-      )`.mapWith(Number),
-      downloads: sql<number>`(
-        select coalesce(sum(${notes.downloadCount}), 0)::int
-        from ${collectionNotes}
-        inner join ${notes} on ${notes.id} = ${collectionNotes.noteId}
-        where ${collectionNotes.collectionId} = ${collections.id}
-          and ${notes.status} = 'PUBLISHED'
-      )`.mapWith(Number),
-      views: sql<number>`(
-        select coalesce(sum(${notes.viewCount}), 0)::int
-        from ${collectionNotes}
-        inner join ${notes} on ${notes.id} = ${collectionNotes.noteId}
-        where ${collectionNotes.collectionId} = ${collections.id}
-          and ${notes.status} = 'PUBLISHED'
-      )`.mapWith(Number),
       saves: sql<number>`(
         select count(*)::int
         from ${collectionSaves}
@@ -440,14 +423,19 @@ export async function getContributorPublicCollections(
       asc(collections.id)
     )
 
+  const statsByCollection = await getStatsForCollections(
+    rows.map((row) => row.id),
+    { publishedOnly: true }
+  )
+
   const byId = new Map<string, PublicCollection>(
     rows.map((row) => [
       row.id,
       {
         ...row,
-        noteCount: Number(row.noteCount),
-        downloads: Number(row.downloads),
-        views: Number(row.views),
+        noteCount: statsByCollection.get(row.id)?.noteCount ?? 0,
+        downloads: statsByCollection.get(row.id)?.downloadCount ?? 0,
+        views: statsByCollection.get(row.id)?.viewCount ?? 0,
         saves: Number(row.saves),
         childCollectionCount: 0,
         children: [],
@@ -477,11 +465,16 @@ export async function getContributorPublicCollections(
 interface ContributorPageDataOptions {
   page?: number
   sort?: NoteSort
+  year?: ActivityYear
 }
 
 export function getContributorPageDataPromises(
   contributor: ContributorProfile,
-  { page = 1, sort = "newest" }: ContributorPageDataOptions = {}
+  {
+    page = 1,
+    sort = "newest",
+    year = DEFAULT_ACTIVITY_YEAR,
+  }: ContributorPageDataOptions = {}
 ): ContributorPageDataPromises {
   const safePage = Number.isInteger(page) ? Math.max(1, page) : 1
   const notesResult = getContributorPublishedNotes(
@@ -489,7 +482,7 @@ export function getContributorPageDataPromises(
     safePage,
     sort
   )
-  const insights = getContributorInsights(contributor.userId)
+  const insights = getContributorInsights(contributor.userId, year)
 
   // Zero means "not ranked" and is hidden by ContributorRankBadge.
   const rank = getContributorRank(contributor.userId).then(
