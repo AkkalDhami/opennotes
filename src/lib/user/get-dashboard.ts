@@ -17,6 +17,10 @@ import {
 } from "@/types/contributor"
 import { getContributorInsights } from "@/lib/contributors/queries"
 import {
+  DEFAULT_ACTIVITY_YEAR,
+  type ActivityYear,
+} from "@/constants/activity.constants"
+import {
   ContributorRecentActivity,
   getContributorRecentActivity,
 } from "@/lib/admin/contributors"
@@ -39,7 +43,9 @@ export interface UserDashboardData {
   chartData: ContributorChartMonth[]
 }
 
-export async function getUserDashboard(): Promise<UserDashboardData | null> {
+export async function getUserDashboard(
+  year: ActivityYear = DEFAULT_ACTIVITY_YEAR
+): Promise<UserDashboardData | null> {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) {
@@ -60,7 +66,7 @@ export async function getUserDashboard(): Promise<UserDashboardData | null> {
     getUserContributions({ sort: "newest", page: 1 }),
     getSavedNotes({ userId: currentUser.id, page: 1 }),
     getLibraryStats(currentUser.id),
-    getContributorInsights(currentUser.id),
+    getContributorInsights(currentUser.id, year),
     getContributorRecentActivity(currentUser.id),
   ])
 

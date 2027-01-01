@@ -5,6 +5,10 @@ import { and, eq, gte, lt, sql, asc, desc, count } from "drizzle-orm"
 import { contributorScoreEvents, db, notes, NoteStatus } from "@/db"
 import { getCurrentUser } from "@/lib/auth/get-current-user"
 import type { ContributorChartMonth } from "@/types/contributor"
+import {
+  DEFAULT_ACTIVITY_YEAR,
+  type ActivityYear,
+} from "@/constants/activity.constants"
 
 export type ActivityStatus = NoteStatus | "ALL"
 
@@ -213,7 +217,7 @@ export async function getUserActivityStats(): Promise<UserActivityStats> {
 }
 
 export async function getUserMonthlyActivity(
-  year = new Date().getFullYear()
+  year: ActivityYear = DEFAULT_ACTIVITY_YEAR
 ): Promise<ContributorChartMonth[]> {
   const currentUser = await getCurrentUser()
 
@@ -469,10 +473,15 @@ export async function getUserActivitySubjects(): Promise<string[]> {
  * Returns all user notes (unpaginated) for analytics and charts.
  * Used by Activity page for breakdowns, heatmaps, and top notes.
  */
-export async function getAllUserActivityNotes(): Promise<UserActivityNote[]> {
+export async function getAllUserActivityNotes(
+  year: ActivityYear = DEFAULT_ACTIVITY_YEAR
+): Promise<UserActivityNote[]> {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) return []
+
+  const start = new Date(Date.UTC(year, 0, 1))
+  const end = new Date(Date.UTC(year + 1, 0, 1))
 
   const items = await db
     .select({
@@ -501,7 +510,9 @@ export async function getAllUserActivityNotes(): Promise<UserActivityNote[]> {
     .where(
       and(
         eq(notes.contributorId, currentUser.id),
-        sql`${notes.status} <> 'REMOVED'`
+        sql`${notes.status} <> 'REMOVED'`,
+        gte(notes.createdAt, start),
+        lt(notes.createdAt, end)
       )
     )
     .orderBy(desc(notes.createdAt))
