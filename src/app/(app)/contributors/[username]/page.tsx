@@ -11,12 +11,14 @@ import { APP_NAME } from "@/constants/app.constants"
 import { getPublicContributorByUsername } from "@/lib/contributors/queries"
 import { absoluteUrl } from "@/lib/seo"
 import type { NoteSort } from "@/types/contributor"
+import { parseActivityYear } from "@/constants/activity.constants"
 
 interface ContributorPageProps {
   params: Promise<{ username: string }>
   searchParams: Promise<{
     page?: string | string[]
     sort?: string | string[]
+    year?: string | string[]
   }>
 }
 
@@ -105,6 +107,7 @@ export default async function ContributorPage({
 
   const page = parsePage(query.page)
   const sort = parseSort(query.sort)
+  const year = parseActivityYear(query.year)
   const profileUrl = absoluteUrl(`/contributors/${contributor.username}`)
 
   const jsonLd = {
@@ -180,6 +183,7 @@ export default async function ContributorPage({
         contributor={contributor}
         currentPage={page}
         currentSort={sort}
+        year={year}
       />
     </div>
   )

@@ -21,18 +21,24 @@ import { ContributorActivitySkeleton } from "@/components/contributors/contribut
 import { ContributorActivity } from "@/components/contributors/contributor-activity"
 import { ContributorRecentActivitySection } from "@/components/contributors/contributor-profile"
 import { ContributionOverviewChart } from "@/components/contributors/contribution-overview-chart"
+import { parseActivityYear } from "@/constants/activity.constants"
 
 export const metadata: Metadata = {
   title: "Overview",
   description: `See your notes, downloads, views, and saved activity on ${APP_NAME}.`,
 }
 
-export default async function ProfileDashboardPage() {
+export default async function ProfileDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ year?: string | string[] }>
+}) {
+  const year = parseActivityYear((await searchParams).year)
   let dashboard
   let loadError = false
 
   try {
-    dashboard = await getUserDashboard()
+    dashboard = await getUserDashboard(year)
   } catch {
     loadError = true
     dashboard = null
@@ -81,7 +87,7 @@ export default async function ProfileDashboardPage() {
           </Suspense>
 
           <Suspense fallback={<ContributorActivitySkeleton />}>
-            <ContributionOverviewChart data={dashboard.chartData} />
+            <ContributionOverviewChart data={dashboard.chartData} year={year} />
           </Suspense>
           <DashboardRecentNotes notes={dashboard.recentNotes} />
           <DashboardSavedNotes
