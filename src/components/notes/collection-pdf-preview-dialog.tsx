@@ -1,14 +1,13 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable react-hooks/immutability */
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import type { Route } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Download01Icon,
   LinkSquare01Icon,
   Cancel01Icon,
-  ChevronRight,
+  ChevronsRightIcon,
   ChevronsLeftIcon,
 } from "@hugeicons/core-free-icons"
 import { PublicNote } from "@/types/note"
@@ -43,47 +42,53 @@ export function CollectionPdfPreviewDialog({
   const router = useRouter()
 
   const currentNote = notes[currentIndex]
-
-  // Reset index when notes array changes
-  useEffect(() => {
-    if (initialIndex < notes.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurrentIndex(initialIndex)
-    } else {
-      setCurrentIndex(0)
-    }
-  }, [initialIndex, notes.length])
+  const currentNoteId = currentNote?.id
 
   // Handle keyboard navigation
   useEffect(() => {
     if (!open) return
 
     function handleKeyDown(event: KeyboardEvent) {
-      // Prevent default for navigation keys when dialog is open
+      if (
+        event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+          event.target instanceof HTMLInputElement ||
+          event.target instanceof HTMLTextAreaElement)
+      ) {
+        return
+      }
+
       if (event.key === "ArrowLeft") {
         event.preventDefault()
-        handlePrevious()
+        setCurrentIndex((index) => {
+          if (index <= 0) return index
+          hasTrackedView.current = false
+          return index - 1
+        })
       } else if (event.key === "ArrowRight") {
         event.preventDefault()
-        handleNext()
-      } else if (event.key === "Escape") {
-        event.preventDefault()
-        onOpenChange(false)
+        setCurrentIndex((index) => {
+          if (index >= notes.length - 1) return index
+          hasTrackedView.current = false
+          return index + 1
+        })
       }
     }
 
     document.addEventListener("keydown", handleKeyDown)
     return () => document.removeEventListener("keydown", handleKeyDown)
-  }, [open, onOpenChange])
+  }, [notes.length, open])
 
   // Track view when note changes
   useEffect(() => {
-    if (!currentNote || hasTrackedView.current) return
+    if (!open || !currentNoteId || hasTrackedView.current) return
 
     hasTrackedView.current = true
+    const controller = new AbortController()
 
-    fetch(`/api/notes/${currentNote.id}/view`, {
+    void fetch(`/api/notes/${currentNoteId}/view`, {
       method: "POST",
+      signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) {
@@ -102,51 +107,54 @@ export function CollectionPdfPreviewDialog({
         }
       })
       .catch((error) => {
+        if (controller.signal.aborted) return
         hasTrackedView.current = false
         console.error("Failed to track note view:", error)
       })
-  }, [currentNote, currentNote.id, router])
+    return () => controller.abort()
+  }, [currentNoteId, open, router])
 
   const handlePrevious = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex((prev) => prev - 1)
+    setCurrentIndex((index) => {
+      if (index <= 0) return index
       hasTrackedView.current = false
-    }
+      return index - 1
+    })
   }
 
   const handleNext = () => {
-    if (currentIndex < notes.length - 1) {
-      setCurrentIndex((prev) => prev + 1)
+    setCurrentIndex((index) => {
+      if (index >= notes.length - 1) return index
       hasTrackedView.current = false
-    }
+      return index + 1
+    })
   }
 
   const handleClose = () => {
     onOpenChange(false)
-    hasTrackedView.current = false
   }
 
   if (!currentNote) return null
 
-  const fileUrl = currentNote.fileUrl ?? ""
+  const previewUrl = `/api/notes/${currentNote.id}/preview` as Route
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        showCloseButton={false}
         className={cn(
-          "fixed inset-0 z-50 flex max-h-full max-w-full items-center justify-center p-2",
-          "sm:max-h-[95vh] sm:max-w-[95vw]"
+          "fixed! inset-2! flex! h-[calc(100dvh-1rem)]! w-[calc(100vw-1rem)]! max-w-none! translate-x-0! translate-y-0! gap-0! overflow-hidden! p-0!",
+          "sm:inset-4! sm:h-[calc(100dvh-2rem)]! sm:w-[calc(100vw-2rem)]!"
         )}
       >
-        <div className="relative flex h-full max-h-[95vh] w-full flex-col overflow-hidden rounded-xl bg-popover">
-          {/* Header */}
+        <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl bg-popover">
           <DialogHeader className="shrink-0 border-b bg-popover/95 px-4 py-3 backdrop-blur supports-backdrop-filter:backdrop-blur-sm">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
                 <DialogTitle className="truncate text-lg font-medium">
                   {currentNote.title}
                 </DialogTitle>
-                <DialogDescription className="flex items-center gap-3 text-sm text-muted-foreground">
+                <DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                   <span className="truncate">
                     {currentNote.contributor.name}
                   </span>
@@ -163,7 +171,7 @@ export function CollectionPdfPreviewDialog({
                   </span>
                 </DialogDescription>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
                 <Button
                   variant="outline"
                   size="icon"
@@ -189,7 +197,7 @@ export function CollectionPdfPreviewDialog({
                   aria-label="Next note"
                 >
                   <HugeiconsIcon
-                    icon={ChevronRight}
+                    icon={ChevronsRightIcon}
                     size={20}
                     color="currentColor"
                     strokeWidth={2}
@@ -199,21 +207,16 @@ export function CollectionPdfPreviewDialog({
             </div>
           </DialogHeader>
 
-          {/* PDF Viewer */}
-          <div className="relative flex-1 overflow-auto">
-            <div className="h-full min-h-0 w-full">
-              <iframe
-                src={fileUrl}
-                title={`${currentNote.title} — PDF preview`}
-                className="h-full min-h-[calc(100vh-200px)] w-full border-0"
-                sandbox="allow-scripts allow-same-origin allow-forms"
-              />
-            </div>
+          <div className="relative min-h-0 flex-1 bg-muted/30">
+            <iframe
+              src={previewUrl}
+              title={`${currentNote.title} — PDF preview`}
+              className="absolute inset-0 h-full w-full border-0"
+            />
           </div>
 
-          {/* Footer Actions */}
-          <div className="flex shrink-0 items-center justify-between gap-4 border-t bg-popover/95 px-4 py-3 backdrop-blur supports-backdrop-filter:backdrop-blur-sm">
-            <div className="flex items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-popover/95 px-4 py-3 backdrop-blur supports-backdrop-filter:backdrop-blur-sm">
+            <div className="flex flex-wrap items-center gap-2">
               <DownloadNoteButton
                 noteId={currentNote.id}
                 variant="default"
@@ -234,7 +237,11 @@ export function CollectionPdfPreviewDialog({
                 size="sm"
                 nativeButton={false}
                 render={
-                  <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     <HugeiconsIcon
                       icon={LinkSquare01Icon}
                       size={16}

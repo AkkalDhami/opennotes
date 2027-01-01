@@ -54,7 +54,7 @@ export function NotePdfViewer({ note, fileUrl }: NotePdfViewerProps) {
 
   return (
     <div id="viewer" className="scroll-mt-20">
-      <div className="hidden overflow-hidden rounded-lg border md:block">
+      <div className="hiddennn md:blockk overflow-hidden rounded-lg border">
         <iframe
           src={fileUrl}
           title={`${note.title} — PDF preview`}

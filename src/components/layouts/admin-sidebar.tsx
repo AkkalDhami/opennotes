@@ -16,6 +16,7 @@ import {
   FileStarIcon,
   Flag02Icon,
   Home03Icon,
+  Login01Icon,
   UserGroup03Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons"
@@ -61,6 +62,11 @@ const data = {
       title: "Users",
       url: "/admin/users",
       icon: UserGroupIcon,
+    },
+    {
+      title: "Activity",
+      url: "/admin/activity",
+      icon: Login01Icon,
     },
     {
       title: "Contributors",
